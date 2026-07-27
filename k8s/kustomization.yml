@@ -13,6 +13,8 @@
 
 resources:
   - common
+  - ./manufacturer
   - ./consumer
+  - ./refurbisher
   - ./provider
   - ./issuer

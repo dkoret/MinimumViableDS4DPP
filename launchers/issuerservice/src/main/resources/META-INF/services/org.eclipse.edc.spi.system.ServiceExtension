@@ -14,3 +14,5 @@
 org.eclipse.edc.issuerservice.seed.attestation.demo.DemoAttestationsExtension
 org.eclipse.edc.issuerservice.seed.attestation.manufacturer.ManufacturerAttestationExtension
 org.eclipse.edc.issuerservice.seed.attestation.membership.MembershipAttestationsExtension
+org.eclipse.edc.issuerservice.seed.attestation.marketsurveillance.MarketSurveillanceAttestationExtension
+org.eclipse.edc.issuerservice.seed.attestation.legitimateinterest.LegitimateInterestAttestationExtension

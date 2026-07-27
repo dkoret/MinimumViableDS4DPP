@@ -1,0 +1,2544 @@
+diff --git a/k8s/kustomization.yml b/k8s/kustomization.yml
+index 8f371cc..73bdc98 100644
+--- a/k8s/kustomization.yml
++++ b/k8s/kustomization.yml
+@@ -13,6 +13,8 @@
+ 
+ resources:
+   - common
++  - ./manufacturer
+   - ./consumer
++  - ./refurbisher
+   - ./provider
+   - ./issuer
+\ No newline at end of file
+diff --git a/k8s/manufacturer/application/controlplane-config.yaml b/k8s/manufacturer/application/controlplane-config.yaml
+new file mode 100644
+index 0000000..ca963eb
+--- /dev/null
++++ b/k8s/manufacturer/application/controlplane-config.yaml
+@@ -0,0 +1,72 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++---
++apiVersion: v1
++kind: ConfigMap
++metadata:
++  name: controlplane-config
++  namespace: manufacturer
++data:
++  # base config
++  edc.hostname: "controlplane.manufacturer.svc.cluster.local"
++  edc.vault.hashicorp.url: "http://vault.manufacturer.svc.cluster.local:8200"
++  edc.vault.hashicorp.token: "root"
++  edc.participant.id: "did:web:identityhub.manufacturer.svc.cluster.local%3A7083:manufacturer"
++  edc.iam.did.web.use.https: "false"
++  edc.iam.credential.revocation.mimetype: "application/json"
++  edc.iam.sts.oauth.token.url: "http://identityhub.manufacturer.svc.cluster.local:7084/api/sts/token"
++  edc.iam.sts.oauth.client.id: "did:web:identityhub.manufacturer.svc.cluster.local%3A7083:manufacturer"
++  edc.iam.sts.oauth.client.secret.alias: "manufacturer-participant-sts-client-secret"
++
++
++  # web config
++  web.http.port: "8080"
++  web.http.path: "/api"
++  web.http.protocol.port: "8082"
++  web.http.protocol.path: "/api/dsp"
++  web.http.management.port: "8081"
++  web.http.management.path: "/api/mgmt"
++  web.http.control.port: "8083"
++  web.http.control.path: "/api/control"
++
++  # dataplane config
++  edc.datasource.default.url: "jdbc:postgresql://postgres.manufacturer.svc.cluster.local:5432/controlplane"
++  edc.datasource.default.user: "cp"
++  edc.datasource.default.password: "cp"
++  edc.sql.schema.autocreate: "true"
++
++  edc.encryption.aes.key.alias: "aes-key-alias"
++
++  # Oauth2 config
++  # KeyCloak takes the `iss` claim's host from the request URL. For now, this is the URL defined in the ingress route.
++  # to do this properly, we should probably configure the following properties on the ingress route:
++  #    proxy_set_header Host $host;
++  #    proxy_set_header X-Forwarded-Proto $scheme;
++  edc.iam.oauth2.issuer: "http://keycloak.mvd-common.svc.cluster.local:8080/realms/edcv"
++  edc.iam.oauth2.jwks.url: "http://keycloak.mvd-common.svc.cluster.local:8080/realms/edcv/protocol/openid-connect/certs"
++
++  # Default scopes config
++  edc.iam.dcp.scopes.membership.id: "membership-scope"
++  edc.iam.dcp.scopes.membership.type: "DEFAULT"
++  edc.iam.dcp.scopes.membership.value: "org.eclipse.dspace.dcp.vc.type:MembershipCredential:read"
++
++  edc.iam.dcp.scopes.manufacturer.id: "manufacturer-scope"
++  edc.iam.dcp.scopes.manufacturer.type: "POLICY"
++  edc.iam.dcp.scopes.manufacturer.value: "org.eclipse.dspace.dcp.vc.type:ManufacturerCredential:read"
++  edc.iam.dcp.scopes.manufacturer.prefix-mapping: "ManufacturerCredential"
++
++  # Trusted Issuers
++  edc.iam.trusted-issuer.issuer.id: "did:web:issuerservice.issuer.svc.cluster.local%3A10016:issuer"
++
++  JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=1044"
+\ No newline at end of file
+diff --git a/k8s/manufacturer/application/controlplane-seed.yaml b/k8s/manufacturer/application/controlplane-seed.yaml
+new file mode 100644
+index 0000000..83e1867
+--- /dev/null
++++ b/k8s/manufacturer/application/controlplane-seed.yaml
+@@ -0,0 +1,119 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++---
++apiVersion: batch/v1
++kind: Job
++metadata:
++  name: controlplane-seed
++  namespace: manufacturer
++  labels:
++    app: controlplane-seed
++    platform: edcv
++    type: edc-job
++spec:
++  backoffLimit: 5
++  template:
++    metadata:
++      labels:
++        app: controlplane-seed
++        type: edc-job
++    spec:
++      restartPolicy: OnFailure
++      initContainers:
++        - name: wait-for-controlplane
++          image: curlimages/curl:latest
++          command:
++            - sh
++            - -c
++            - |
++              until curl -sf http://controlplane.manufacturer.svc.cluster.local:8080/api/check/readiness; do
++                echo "Waiting for controlplane to be ready..."
++                sleep 5
++              done
++              echo ""
++              echo "Controlplane is ready!"
++      containers:
++        - name: seed-controlplane
++          image: curlimages/curl:latest
++          command:
++            - sh
++            - -c
++            - |
++              set -e
++
++              MGMT_URL="http://controlplane.manufacturer.svc.cluster.local:8081/api/mgmt/v5beta/celexpressions"
++
++              # Posts to the management API, treating 409 (already exists) as success.
++              create_cel() {
++                HTTP_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" -X POST "${MGMT_URL}" \
++                  -H "Content-Type: application/json" \
++                  -d "$1")
++                if [ "${HTTP_STATUS}" -eq 409 ]; then
++                  echo "⚠ CEL Expression already exists (HTTP 409), skipping."
++                elif [ "${HTTP_STATUS}" -lt 200 ] || [ "${HTTP_STATUS}" -ge 300 ]; then
++                  echo "✗ Unexpected HTTP status: ${HTTP_STATUS}"
++                  exit 1
++                fi
++              }
++
++              echo "================================================"
++              echo "Step 1: Create Membership CEL Expression "
++              echo "================================================"
++
++              create_cel '{
++                "@context": [
++                  "https://w3id.org/edc/connector/management/v2"
++                ],
++                "@type": "CelExpression",
++                "@id": "membership-cel",
++                "leftOperand": "MembershipCredential",
++                "description": "Expression for evaluating membership credential",
++                "scopes": [
++                  "catalog",
++                  "contract.negotiation",
++                  "transfer.process"
++                ],
++                "expression": "ctx.agent.claims.vc.filter(c, c.type.exists(t, t == '\''MembershipCredential'\'')).exists(c, c.credentialSubject.exists(cs, timestamp(cs.membershipStartDate) < now))"
++              }'
++
++              echo "✓ Membership CEL Expression done"
++
++              echo ""
++              echo "================================================"
++              echo "Step 2: Create ManufacturerCredential CEL Expression"
++              echo "================================================"
++
++              create_cel '{
++                "@context": [
++                  "https://w3id.org/edc/connector/management/v2"
++                ],
++                "@type": "CelExpression",
++                "@id": "manufacturer-cel",
++                "leftOperand": "ManufacturerCredential",
++                "description": "Expression for evaluating manufacturer credential",
++                "scopes": [
++                  "catalog",
++                  "contract.negotiation",
++                  "transfer.process"
++                ],
++                "expression": "ctx.agent.claims.vc.filter(c, c.type.exists(t, t == '\''ManufacturerCredential'\'')).exists(c, c.credentialSubject.exists(cs, cs.part_types == this.rightOperand))"
++              }'
++
++              echo "✓ ManufacturerCredential CEL Expression done"
++
++              echo ""
++              echo "================================================"
++              echo "Controlplane seeding completed successfully!"
++              echo "================================================"
++
+diff --git a/k8s/manufacturer/application/controlplane.yaml b/k8s/manufacturer/application/controlplane.yaml
+new file mode 100644
+index 0000000..af6f61e
+--- /dev/null
++++ b/k8s/manufacturer/application/controlplane.yaml
+@@ -0,0 +1,112 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: controlplane
++  namespace: manufacturer
++  labels:
++    app: controlplane
++    type: edc-app
++spec:
++  replicas: 1
++  selector:
++    matchLabels:
++      app: controlplane
++  template:
++    metadata:
++      name: controlplane
++      labels:
++        app: controlplane
++        platform: edcv
++        type: edc-app
++    spec:
++      containers:
++        - name: controlplane
++          image: ghcr.io/eclipse-edc/minimumviabledataspace/controlplane:latest
++          imagePullPolicy: Always
++          envFrom:
++            - configMapRef: { name: controlplane-config }
++          ports:
++            - containerPort: 1044
++              name: debug-port
++          livenessProbe:
++            httpGet:
++              path: /api/check/liveness
++              port: 8080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++          readinessProbe:
++            httpGet:
++              path: /api/check/readiness
++              port: 8080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++          startupProbe:
++            httpGet:
++              path: /api/check/startup
++              port: 8080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++      restartPolicy: Always
++
++---
++apiVersion: v1
++kind: Service
++metadata:
++  name: controlplane
++  namespace: manufacturer
++spec:
++  type: ClusterIP
++  selector:
++    app: controlplane
++  ports:
++    - name: health
++      port: 8080
++      targetPort: 8080
++    - name: management
++      port: 8081
++      targetPort: 8081
++    - name: protocol
++      port: 8082
++      targetPort: 8082
++    - name: debug
++      port: 1044
++      targetPort: 1044
++
++---
++apiVersion: gateway.networking.k8s.io/v1
++kind: HTTPRoute
++metadata:
++  name: controlplane
++  namespace: manufacturer
++spec:
++  parentRefs:
++    - name: manufacturer-gateway
++      kind: Gateway
++      sectionName: http
++  hostnames:
++    - cp.manufacturer.localhost
++  rules:
++    - matches:
++        - path:
++            type: PathPrefix
++            value: /
++      backendRefs:
++        - name: controlplane
++          port: 8081
++          weight: 1
+\ No newline at end of file
+diff --git a/k8s/manufacturer/application/identityhub-config.yaml b/k8s/manufacturer/application/identityhub-config.yaml
+new file mode 100644
+index 0000000..c1e3eef
+--- /dev/null
++++ b/k8s/manufacturer/application/identityhub-config.yaml
+@@ -0,0 +1,55 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++apiVersion: v1
++kind: ConfigMap
++metadata:
++  name: ih-config
++  namespace: manufacturer
++data:
++  edc.hostname: "identityhub.manufacturer.svc.cluster.local"
++  edc.iam.credentia.revocation.mimetype: "application/json"
++  edc.iam.did.web.use.https: "false"
++  edc.ih.iam.publickey.alias: "publickey-alias"
++  web.http.port: "7080"
++  web.http.path: "/api"
++  web.http.identity.port: "7081"
++  web.http.identity.path: "/api/identity"
++  web.http.identity.auth.key: "password"
++  web.http.credentials.port: "7082"
++  web.http.credentials.path: "/api/credentials"
++  web.http.did.port: "7083"
++  web.http.did.path: "/"
++  web.http.sts.port: "7084"
++  web.http.sts.path: "/api/sts"
++  JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=1044"
++
++  edc.vault.hashicorp.url: "http://vault.manufacturer.svc.cluster.local:8200"
++  edc.vault.hashicorp.token: "root"
++
++  edc.datasource.default.url: "jdbc:postgresql://postgres.manufacturer.svc.cluster.local:5432/identityhub"
++  edc.datasource.default.user: "ih"
++  edc.datasource.default.password: "ih"
++  edc.sql.schema.autocreate: "true"
++  edc.iam.accesstoken.jti.validation: "true"
++  # grace period for credential expiry, 3600*24 = 1 day
++  edc.iam.credential.renewal.graceperiod: "86400"
++
++  edc.encryption.aes.key.alias: "aes-key-alias"
++  # Oauth2 config
++  # KeyCloak takes the `iss` claim's host from the request URL. For now, this is the URL defined in the ingress route.
++  # to do this properly, we should probably configure the following properties on the ingress route:
++  #    proxy_set_header Host $host;
++  #    proxy_set_header X-Forwarded-Proto $scheme;
++  edc.iam.oauth2.issuer: "http://keycloak.mvd-common.svc.cluster.local:8080/realms/mvd"
++  edc.iam.oauth2.jwks.url: "http://keycloak.mvd-common.svc.cluster.local:8080/realms/mvd/protocol/openid-connect/certs"
+\ No newline at end of file
+diff --git a/k8s/manufacturer/application/identityhub-seed.yaml b/k8s/manufacturer/application/identityhub-seed.yaml
+new file mode 100644
+index 0000000..fdd5729
+--- /dev/null
++++ b/k8s/manufacturer/application/identityhub-seed.yaml
+@@ -0,0 +1,268 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++# This seed job creates a participant context in the manufacturer's IdentityHub and a holder entry in the IssuerService.
++
++---
++apiVersion: batch/v1
++kind: Job
++metadata:
++  name: identityhub-seed
++  namespace: manufacturer
++  labels:
++    app: identityhub-seed
++    type: edc-job
++spec:
++  backoffLimit: 5
++  template:
++    metadata:
++      labels:
++        app: identityhub-seed
++        type: edc-job
++    spec:
++      restartPolicy: OnFailure
++      initContainers:
++        - name: wait-for-dependencies
++          image: curlimages/curl:latest
++          env:
++            - name: KC_HOST
++              value: "http://keycloak.mvd-common.svc.cluster.local:8080"
++
++          command:
++            - sh
++            - -c
++            - |
++              until curl -sf http://identityhub.manufacturer.svc.cluster.local:7080/api/check/readiness; do
++                echo "Waiting for identityhub to be ready..."
++                sleep 5
++              done
++              echo ""
++              echo "IdentityHub is ready!"
++
++              until curl -sf http://issuerservice.issuer.svc.cluster.local:10010/api/check/readiness; do
++                echo "Waiting for issuer service to be ready..."
++                sleep 5
++              done
++              echo ""
++              echo "IssuerService is ready!"
++              
++              # Wait for Keycloak
++              echo "Waiting for Keycloak to be ready..."
++              until wget -q --spider "${KC_HOST}/realms/mvd/.well-known/openid-configuration" > /dev/null 2>&1; do
++                echo "Keycloak not ready yet, retrying in 2 seconds..."
++                sleep 2
++              done
++              echo "Keycloak is ready!"
++      containers:
++
++        - name: seed-identityhub
++          image: curlimages/curl:latest
++          env:
++              - name: KC_HOST
++                value: "http://keycloak.mvd-common.svc.cluster.local:8080"
++              - name: PROVISIONER_CLIENT_ID
++                value: "provisioner"
++              - name: PROVISIONER_CLIENT_SECRET
++                value: "provisioner-secret"
++              - name: ADMIN_CLIENT_ID
++                value: "admin"
++              - name: ADMIN_CLIENT_SECRET
++                value: "edc-v-admin-secret"
++              - name: IH_URL
++                value: "http://identityhub.manufacturer.svc.cluster.local:7081/api/identity/v1alpha/participants/"
++              - name: PARTICIPANT_DID
++                value: "did:web:identityhub.manufacturer.svc.cluster.local%3A7083:manufacturer"
++              - name: PARTICIPANT_ID
++                value: "manufacturer-participant"
++              - name: ISSUER_CLIENT_ID
++                value: "issuer"
++              - name: ISSUER_CLIENT_SECRET
++                value: "issuer-secret"
++              - name: ISSUER_ADMIN_URL
++                value: "http://issuerservice.issuer.svc.cluster.local:10013/api/admin/v1alpha"
++          command:
++            - sh
++            - -c
++            - |
++              set -e
++              
++              echo ""
++              echo "================================================"
++              echo "Step 1: Create Consumer Holder in IssuerService"
++              echo "================================================"
++
++              ISSUER_TOKEN=$(curl -sf -X POST "${KC_HOST}/realms/mvd/protocol/openid-connect/token" \
++                -H "Content-Type: application/x-www-form-urlencoded" \
++                -d "grant_type=client_credentials" \
++                -d "client_id=${ISSUER_CLIENT_ID}" \
++                -d "client_secret=${ISSUER_CLIENT_SECRET}" \
++                -d "scope=issuer-admin-api:write" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
++
++              if [ -z "$ISSUER_TOKEN" ]; then
++                echo "Failed to get issuer token"
++                exit 1
++              fi
++
++              RESPONSE=$(curl -sS -w "\n%{http_code}" -X POST "${ISSUER_ADMIN_URL}/participants/issuer/holders" \
++                -H "Authorization: Bearer ${ISSUER_TOKEN}" \
++                -H "Content-Type: application/json" \
++                -d "{
++                  \"did\": \"${PARTICIPANT_DID}\",
++                  \"holderId\": \"${PARTICIPANT_DID}\",
++                  \"name\": \"MVD Consumer Participant\"
++                }")
++              HTTP_STATUS=$(echo "${RESPONSE}" | tail -n1)
++              BODY=$(echo "${RESPONSE}" | sed '$d')
++              if [ "${HTTP_STATUS}" -eq 200 ] || [ "${HTTP_STATUS}" -eq 201 ]; then
++                echo "✓ Consumer holder created in IssuerService"
++              elif [ "${HTTP_STATUS}" -eq 409 ]; then
++                echo "⚠ Consumer holder already exists (HTTP 409), skipping."
++              else
++                echo "✗ Unexpected HTTP status: ${HTTP_STATUS}"
++                echo "Response body: ${BODY}"
++                exit 1
++              fi
++
++              echo "================================================"
++              echo "Step 2: Create Consumer Participant Context in IdentityHub"
++              echo "================================================"
++              
++              PROVISIONER_TOKEN=$(curl -sf -X POST "${KC_HOST}/realms/mvd/protocol/openid-connect/token" \
++                  -H "Content-Type: application/x-www-form-urlencoded" \
++                  -d "grant_type=client_credentials" \
++                  -d "client_id=${PROVISIONER_CLIENT_ID}" \
++                  -d "client_secret=${PROVISIONER_CLIENT_SECRET}" \
++                  -d "scope=issuer-admin-api:write" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
++
++                if [ -z "$PROVISIONER_TOKEN" ]; then
++                  echo "Failed to get issuer token"
++                  exit 1
++                fi
++
++              RESPONSE=$(curl -sS -w "\n%{http_code}" -X POST "${IH_URL}" \
++                -H "Authorization: Bearer ${PROVISIONER_TOKEN}" \
++                -H "Content-Type: application/json" \
++                -d "{
++                  \"roles\": [],
++                  \"serviceEndpoints\": [
++                    {
++                      \"type\": \"CredentialService\",
++                      \"serviceEndpoint\": \"http://identityhub.manufacturer.svc.cluster.local:7082/api/credentials/v1/participants/${PARTICIPANT_ID}\",
++                      \"id\": \"manufacturer-credentialservice-1\"
++                    },
++                    {
++                      \"type\": \"ProtocolEndpoint\",
++                      \"serviceEndpoint\": \"http://controlplane.manufacturer.svc.cluster.local:8082/api/dsp/2025-1\",
++                      \"id\": \"manufacturer-dsp\"
++                    }
++                  ],
++                  \"active\": true,
++                  \"participantId\": \"${PARTICIPANT_DID}\",
++                  \"participantContextId\": \"${PARTICIPANT_ID}\",
++                  \"did\": \"${PARTICIPANT_DID}\",
++                  \"key\": {
++                    \"keyId\": \"${PARTICIPANT_DID}#key-1\",
++                    \"privateKeyAlias\": \"${PARTICIPANT_DID}#key-1\",
++                    \"keyGeneratorParams\": {
++                      \"algorithm\": \"EC\"
++                    }
++                  }
++                }")
++              HTTP_STATUS=$(echo "${RESPONSE}" | tail -n1)
++              BODY=$(echo "${RESPONSE}" | sed '$d')
++              if [ "${HTTP_STATUS}" -eq 200 ] || [ "${HTTP_STATUS}" -eq 201 ]; then
++                echo "✓ Consumer participant context created"
++              elif [ "${HTTP_STATUS}" -eq 409 ]; then
++                echo "⚠ Consumer participant context already exists (HTTP 409), skipping."
++              else
++                echo "✗ Unexpected HTTP status: ${HTTP_STATUS}"
++                echo "Response body: ${BODY}"
++                exit 1
++              fi
++
++              echo "================================================"
++              echo "Step 3: Requesting credential issuance"
++              echo "================================================"
++              
++              ADMIN_TOKEN=$(curl -sf -X POST "${KC_HOST}/realms/mvd/protocol/openid-connect/token" \
++                  -H "Content-Type: application/x-www-form-urlencoded" \
++                  -d "grant_type=client_credentials" \
++                  -d "client_id=${ADMIN_CLIENT_ID}" \
++                  -d "client_secret=${ADMIN_CLIENT_SECRET}" \
++                  -d "scope=identity-api:write" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
++
++                if [ -z "$ADMIN_TOKEN" ]; then
++                  echo "Failed to get OAuth2 token"
++                  exit 1
++                fi
++              
++              HOLDER_PID="credential-request-1"
++              RESPONSE=$(curl -sS -w "\n%{http_code}" -X POST "${IH_URL}${PARTICIPANT_ID}/credentials/request" \
++                -H "Authorization: Bearer ${ADMIN_TOKEN}" \
++                -H "Content-Type: application/json" \
++                -d "{
++                      \"issuerDid\": \"did:web:issuerservice.issuer.svc.cluster.local%3A10016:issuer\",
++                      \"holderPid\": \"${HOLDER_PID}\",
++                      \"credentials\": [{
++                        \"format\": \"VC1_0_JWT\",
++                        \"type\": \"MembershipCredential\",
++                        \"id\": \"membership-credential-def\"
++                      },
++                      {
++                        \"format\": \"VC1_0_JWT\",
++                        \"type\": \"ManufacturerCredential\",
++                        \"id\": \"manufacturer-credential-def\"
++                    }]
++                  }")
++              
++              HTTP_STATUS=$(echo "${RESPONSE}" | tail -n1)
++              if [ "${HTTP_STATUS}" -eq 201 ]; then
++                echo "✓ Consumer participant context created"
++              else
++                echo "✗ Unexpected HTTP status: ${HTTP_STATUS}"
++                echo "Response body: ${RESPONSE}"
++                exit 1
++              fi
++              
++              echo "================================================"
++              echo "Step 4: Wait for credentials to be issued"
++              echo "================================================"
++
++              STATUS=""
++              MAX_RETRIES=30
++              RETRY=0
++              while [ "${STATUS}" != "ISSUED" ]; do
++                if [ "${RETRY}" -ge "${MAX_RETRIES}" ]; then
++                  echo "✗ Credentials not ISSUED after ${MAX_RETRIES} attempts"
++                  exit 1
++                fi
++                RESPONSE=$(curl -sS -w "\n%{http_code}" "${IH_URL}${PARTICIPANT_ID}/credentials/request/${HOLDER_PID}" \
++                  -H "Authorization: Bearer ${ADMIN_TOKEN}")
++                HTTP_STATUS=$(echo "${RESPONSE}" | tail -n1)
++                BODY=$(echo "${RESPONSE}" | sed '$d')
++                if [ "${HTTP_STATUS}" -ne 200 ]; then
++                  echo "✗ Unexpected HTTP status: ${HTTP_STATUS}"
++                  echo "Response body: ${BODY}"
++                  exit 1
++                fi
++                STATUS=$(echo "${BODY}" | sed -n 's/.*"status":"\([^"]*\)".*/\1/p')
++                echo "Credential status: ${STATUS}"
++                RETRY=$((RETRY + 1))
++                sleep 5
++              done
++              echo "✓ Credentials are ISSUED"
++
++              echo ""
++              echo "================================================"
++              echo "IdentityHub seeding completed successfully!"
++              echo "================================================"
+\ No newline at end of file
+diff --git a/k8s/manufacturer/application/identityhub.yaml b/k8s/manufacturer/application/identityhub.yaml
+new file mode 100644
+index 0000000..f345aef
+--- /dev/null
++++ b/k8s/manufacturer/application/identityhub.yaml
+@@ -0,0 +1,131 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++---
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: identityhub
++  namespace: manufacturer
++  labels:
++    app: identityhub
++    type: edc-app
++spec:
++  replicas: 1
++  selector:
++    matchLabels:
++      app: identityhub
++  template:
++    metadata:
++      labels:
++        app: identityhub
++        type: edc-app
++    spec:
++      containers:
++        - name: identityhub
++          image: ghcr.io/eclipse-edc/minimumviabledataspace/identity-hub:latest
++          imagePullPolicy: Always
++          envFrom:
++            - configMapRef:
++                name: ih-config
++          ports:
++            - containerPort: 1044
++              name: debug
++          livenessProbe:
++            httpGet:
++              path: /api/check/liveness
++              port: 7080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++          readinessProbe:
++            httpGet:
++              path: /api/check/readiness
++              port: 7080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++          startupProbe:
++            httpGet:
++              path: /api/check/startup
++              port: 7080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++
++---
++apiVersion: v1
++kind: Service
++metadata:
++  name: identityhub
++  namespace: manufacturer
++spec:
++  type: ClusterIP
++  selector:
++    app: identityhub
++  ports:
++    - port: 7080
++      targetPort: 7080
++      name: web
++    - port: 7082
++      targetPort: 7082
++      name: creds-port
++    - port: 1044
++      targetPort: 1044
++      name: debug
++    - port: 7081
++      targetPort: 7081
++      name: identity-api
++    - port: 7083
++      targetPort: 7083
++      name: did
++    - port: 7084
++      targetPort: 7084
++      name: sts
++
++---
++apiVersion: gateway.networking.k8s.io/v1
++kind: HTTPRoute
++metadata:
++  name: identityhub
++  namespace: manufacturer
++spec:
++  parentRefs:
++    - name: manufacturer-gateway
++      kind: Gateway
++      sectionName: http
++  hostnames:
++    - ih.manufacturer.localhost
++  rules:
++    - matches:
++        - path:
++            type: PathPrefix
++            value: /cs
++      filters:
++        - type: URLRewrite
++          urlRewrite:
++            path:
++              type: ReplacePrefixMatch
++              replacePrefixMatch: /
++      backendRefs:
++        - name: identityhub
++          port: 7081
++
++    # DID Route
++    - matches:
++        - path:
++            type: PathPrefix
++            value: /
++      backendRefs:
++        - name: identityhub
++          port: 7083
+\ No newline at end of file
+diff --git a/k8s/manufacturer/base/gateway.yaml b/k8s/manufacturer/base/gateway.yaml
+new file mode 100644
+index 0000000..9756860
+--- /dev/null
++++ b/k8s/manufacturer/base/gateway.yaml
+@@ -0,0 +1,31 @@
++#
++# Copyright (c) 2025 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++---
++apiVersion: gateway.networking.k8s.io/v1
++kind: Gateway
++metadata:
++  name: manufacturer-gateway
++  namespace: manufacturer
++spec:
++  gatewayClassName: traefik
++  listeners:
++    - name: http
++      protocol: HTTP
++      port: 80
++      allowedRoutes:
++        namespaces:
++          from: All  #or Same or Selector
++#        kinds:
++#          - kind: HTTPRoute
++#            group: gateway.networking.k8s.io
+\ No newline at end of file
+diff --git a/k8s/manufacturer/base/namespace.yaml b/k8s/manufacturer/base/namespace.yaml
+new file mode 100644
+index 0000000..794ef8d
+--- /dev/null
++++ b/k8s/manufacturer/base/namespace.yaml
+@@ -0,0 +1,17 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++apiVersion: v1
++kind: Namespace
++metadata:
++  name: manufacturer
+diff --git a/k8s/manufacturer/base/postgres.yaml b/k8s/manufacturer/base/postgres.yaml
+new file mode 100644
+index 0000000..cf6c9fb
+--- /dev/null
++++ b/k8s/manufacturer/base/postgres.yaml
+@@ -0,0 +1,83 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: postgres
++  namespace: manufacturer
++  labels:
++    type: edc-infra
++spec:
++  replicas: 1
++  selector:
++    matchLabels:
++      app: postgres
++  template:
++    metadata:
++      labels:
++        app: postgres
++        platform: edcv
++        type: edc-infra
++    spec:
++      containers:
++        - name: postgres
++          image: postgres:17.7-alpine
++          ports:
++            - containerPort: 5432
++          env:
++            - name: POSTGRES_DB
++              value: "controlplane"
++            - name: POSTGRES_USER
++              value: "cp"
++            - name: POSTGRES_PASSWORD
++              value: "cp"
++          volumeMounts:
++            - name: init-script
++              mountPath: /docker-entrypoint-initdb.d
++      volumes:
++        - name: init-script
++          configMap:
++            name: postgres-init
++---
++apiVersion: v1
++kind: Service
++metadata:
++  name: postgres
++  namespace: manufacturer
++spec:
++  selector:
++    app: postgres
++  ports:
++    - port: 5432
++      targetPort: 5432
++
++---
++apiVersion: v1
++kind: ConfigMap
++metadata:
++  name: postgres-init
++  namespace: manufacturer
++data:
++  init.sql: |
++    CREATE DATABASE identityhub;
++    CREATE USER ih WITH PASSWORD 'ih';
++    GRANT ALL PRIVILEGES ON DATABASE identityhub TO ih;
++    \c identityhub
++    GRANT ALL ON SCHEMA public TO ih;
++    
++    CREATE DATABASE dataplane;
++    CREATE USER dp WITH PASSWORD 'dp';
++    GRANT ALL PRIVILEGES ON DATABASE dataplane TO dp;
++    \c dataplane
++    GRANT ALL ON SCHEMA public TO dp;
+\ No newline at end of file
+diff --git a/k8s/manufacturer/base/vault.yaml b/k8s/manufacturer/base/vault.yaml
+new file mode 100644
+index 0000000..cc446d4
+--- /dev/null
++++ b/k8s/manufacturer/base/vault.yaml
+@@ -0,0 +1,208 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: vault
++  namespace: manufacturer
++  labels:
++    type: edc-infra
++spec:
++  replicas: 1
++  selector:
++    matchLabels:
++      app: vault
++  template:
++    metadata:
++      labels:
++        app: vault
++        type: edc-infra
++    spec:
++      containers:
++        - name: vault
++          image: hashicorp/vault:latest
++          ports:
++            - containerPort: 8200
++          env:
++            - name: VAULT_DEV_ROOT_TOKEN_ID
++              value: "root"
++            - name: VAULT_DEV_LISTEN_ADDRESS
++              value: "0.0.0.0:8200"
++            - name: SKIP_SETCAP
++              value: "true"
++          args:
++            - "server"
++            - "-dev"
++
++---
++apiVersion: v1
++kind: ServiceAccount
++metadata:
++  name: vault-auth
++  namespace: manufacturer
++
++---
++apiVersion: batch/v1
++kind: Job
++metadata:
++  name: vault-bootstrap
++  namespace: manufacturer
++spec:
++  backoffLimit: 10
++  template:
++    metadata:
++      labels:
++        type: edc-job
++    spec:
++      serviceAccountName: vault-auth
++      containers:
++        - name: vault-cli
++          image: hashicorp/vault:latest
++          env:
++            - name: VAULT_ADDR
++              value: "http://vault.manufacturer.svc.cluster.local:8200"
++            - name: VAULT_TOKEN
++              value: "root"
++          command: [ "sh", "-ec" ]
++          args:
++            - |
++              # Wait for vault to be ready
++              echo "Waiting for Vault to be ready..."
++              until vault status > /dev/null 2>&1; do
++                echo "Vault not ready yet, retrying in 2 seconds..."
++                sleep 2
++              done
++              echo "Vault is ready!"
++              
++              # Wait for Keycloak to be ready
++              echo "Waiting for Keycloak to be ready..."
++              until wget -q --spider http://keycloak.mvd-common.svc.cluster.local:8080/realms/mvd/.well-known/openid-configuration > /dev/null 2>&1; do
++                echo "Keycloak not ready yet, retrying in 2 seconds..."
++                sleep 2
++              done
++              echo "Keycloak is ready!"
++              
++              # Enable JWT auth method
++              vault auth enable jwt || true
++
++              # Configure JWT auth (example: using Keycloak as JWT backend)
++              vault write auth/jwt/config \
++                jwks_url="http://keycloak.mvd-common.svc.cluster.local:8080/realms/mvd/protocol/openid-connect/certs" \
++                default_role="participant" || { echo "Failed to configure JWT auth"; exit 1; }
++
++              # create mount for participants, each stores their secrets in a subdirectory
++              vault secrets enable -path=participants -version=2 kv || { echo "Failed to enable secrets engine"; exit 1; }
++
++              # get accessor for entity aliases
++              ACCESSOR=$(vault auth list | grep 'jwt/' | awk '{print $3}')
++              if [ -z "$ACCESSOR" ]; then
++                echo "Failed to get JWT accessor"
++                exit 1
++              fi
++              echo "Using JWT accessor: $ACCESSOR"
++
++
++              # Allow full CRUD + list on the participant's own data path
++
++              cat <<EOF | vault policy write participants-restricted - || { echo "Failed to write policy"; exit 1; }
++              path "participants/data/{{identity.entity.aliases.${ACCESSOR}.name}}/*" {
++                  capabilities = ["create", "read", "update", "delete", "list"]
++              }
++
++              path "participants/metadata/{{identity.entity.aliases.${ACCESSOR}.name}}/*" {
++                   capabilities = ["list"]
++              }
++              EOF
++
++              vault write auth/jwt/role/participant -<<EOF || { echo "Failed to create JWT role"; exit 1; }
++              {
++                "role_type": "jwt",
++                "user_claim": "participant_context_id",
++                "bound_issuer": "http://vault.manufacturer.localhost/realms/mvd",
++                "bound_claims": {
++                  "role": "participant"
++                },
++                "token_policies": ["participants-restricted"],
++                "clock_skew_leeway": 60
++              }
++              EOF
++              
++              
++              # Allow full CRUD + list for provisioner
++              cat <<EOF | vault policy write provisioner-policy - || { echo "Failed to write policy"; exit 1; }
++              path "*" {
++                capabilities = ["create", "read", "update", "delete", "list", "sudo"]
++              }
++              
++              path "sys/*" {
++                capabilities = ["create", "read", "update", "delete", "list", "sudo"]
++              }
++              EOF
++              
++              vault write auth/jwt/role/provisioner -<<EOF || { echo "Failed to create provisioner JWT role"; exit 1; }
++              {
++                "role_type": "jwt",
++                "user_claim": "azp",
++                "bound_issuer": "http://vault.manufacturer.localhost/realms/mvd",
++                "bound_claims": {
++                  "role": "provisioner"
++                },
++                "token_policies": ["provisioner-policy"],
++                "clock_skew_leeway": 60
++              }
++              EOF
++              vault write secret/data/aes-key-alias -<<EOF || { echo "Failed to create ase key entry"; exit 1; }
++              {
++                "data": {
++                  "content": "yHo9w6m2KOI3FE7vI+fcN6j86JDQ6V10lJPlv9lLWoE="
++                }
++              }
++              EOF
++              
++              echo "Vault bootstrap completed successfully!"
++      restartPolicy: OnFailure
++
++
++---
++apiVersion: v1
++kind: Service
++metadata:
++  name: vault
++  namespace: manufacturer
++spec:
++  selector:
++    app: vault
++  ports:
++    - port: 8200
++      targetPort: 8200
++
++---
++apiVersion: gateway.networking.k8s.io/v1
++kind: HTTPRoute
++metadata:
++  name: vault
++  namespace: manufacturer
++spec:
++  parentRefs:
++    - name: manufacturer-gateway
++  hostnames:
++    - vault.manufacturer.localhost
++  rules:
++    - matches:
++        - path:
++            type: PathPrefix
++            value: /
++      backendRefs:
++        - name: vault
++          port: 8200
+\ No newline at end of file
+diff --git a/k8s/manufacturer/kustomization.yml b/k8s/manufacturer/kustomization.yml
+new file mode 100644
+index 0000000..89a29f0
+--- /dev/null
++++ b/k8s/manufacturer/kustomization.yml
+@@ -0,0 +1,24 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++resources:
++  - base/namespace.yaml
++  - base/vault.yaml
++  - base/gateway.yaml
++  - base/postgres.yaml
++  - application/controlplane-config.yaml
++  - application/controlplane.yaml
++  - application/controlplane-seed.yaml
++  - application/identityhub-config.yaml
++  - application/identityhub.yaml
++  - application/identityhub-seed.yaml
+\ No newline at end of file
+diff --git a/k8s/refurbisher/application/controlplane-config.yaml b/k8s/refurbisher/application/controlplane-config.yaml
+new file mode 100644
+index 0000000..9d4fc9f
+--- /dev/null
++++ b/k8s/refurbisher/application/controlplane-config.yaml
+@@ -0,0 +1,72 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++---
++apiVersion: v1
++kind: ConfigMap
++metadata:
++  name: controlplane-config
++  namespace: refurbisher
++data:
++  # base config
++  edc.hostname: "controlplane.refurbisher.svc.cluster.local"
++  edc.vault.hashicorp.url: "http://vault.refurbisher.svc.cluster.local:8200"
++  edc.vault.hashicorp.token: "root"
++  edc.participant.id: "did:web:identityhub.refurbisher.svc.cluster.local%3A7083:refurbisher"
++  edc.iam.did.web.use.https: "false"
++  edc.iam.credential.revocation.mimetype: "application/json"
++  edc.iam.sts.oauth.token.url: "http://identityhub.refurbisher.svc.cluster.local:7084/api/sts/token"
++  edc.iam.sts.oauth.client.id: "did:web:identityhub.refurbisher.svc.cluster.local%3A7083:refurbisher"
++  edc.iam.sts.oauth.client.secret.alias: "refurbisher-participant-sts-client-secret"
++
++
++  # web config
++  web.http.port: "8080"
++  web.http.path: "/api"
++  web.http.protocol.port: "8082"
++  web.http.protocol.path: "/api/dsp"
++  web.http.management.port: "8081"
++  web.http.management.path: "/api/mgmt"
++  web.http.control.port: "8083"
++  web.http.control.path: "/api/control"
++
++  # dataplane config
++  edc.datasource.default.url: "jdbc:postgresql://postgres.refurbisher.svc.cluster.local:5432/controlplane"
++  edc.datasource.default.user: "cp"
++  edc.datasource.default.password: "cp"
++  edc.sql.schema.autocreate: "true"
++
++  edc.encryption.aes.key.alias: "aes-key-alias"
++
++  # Oauth2 config
++  # KeyCloak takes the `iss` claim's host from the request URL. For now, this is the URL defined in the ingress route.
++  # to do this properly, we should probably configure the following properties on the ingress route:
++  #    proxy_set_header Host $host;
++  #    proxy_set_header X-Forwarded-Proto $scheme;
++  edc.iam.oauth2.issuer: "http://keycloak.mvd-common.svc.cluster.local:8080/realms/edcv"
++  edc.iam.oauth2.jwks.url: "http://keycloak.mvd-common.svc.cluster.local:8080/realms/edcv/protocol/openid-connect/certs"
++
++  # Default scopes config
++  edc.iam.dcp.scopes.membership.id: "membership-scope"
++  edc.iam.dcp.scopes.membership.type: "DEFAULT"
++  edc.iam.dcp.scopes.membership.value: "org.eclipse.dspace.dcp.vc.type:MembershipCredential:read"
++
++  edc.iam.dcp.scopes.manufacturer.id: "manufacturer-scope"
++  edc.iam.dcp.scopes.manufacturer.type: "POLICY"
++  edc.iam.dcp.scopes.manufacturer.value: "org.eclipse.dspace.dcp.vc.type:ManufacturerCredential:read"
++  edc.iam.dcp.scopes.manufacturer.prefix-mapping: "ManufacturerCredential"
++
++  # Trusted Issuers
++  edc.iam.trusted-issuer.issuer.id: "did:web:issuerservice.issuer.svc.cluster.local%3A10016:issuer"
++
++  JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=1044"
+\ No newline at end of file
+diff --git a/k8s/refurbisher/application/controlplane-seed.yaml b/k8s/refurbisher/application/controlplane-seed.yaml
+new file mode 100644
+index 0000000..8f2e9ce
+--- /dev/null
++++ b/k8s/refurbisher/application/controlplane-seed.yaml
+@@ -0,0 +1,119 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++---
++apiVersion: batch/v1
++kind: Job
++metadata:
++  name: controlplane-seed
++  namespace: refurbisher
++  labels:
++    app: controlplane-seed
++    platform: edcv
++    type: edc-job
++spec:
++  backoffLimit: 5
++  template:
++    metadata:
++      labels:
++        app: controlplane-seed
++        type: edc-job
++    spec:
++      restartPolicy: OnFailure
++      initContainers:
++        - name: wait-for-controlplane
++          image: curlimages/curl:latest
++          command:
++            - sh
++            - -c
++            - |
++              until curl -sf http://controlplane.refurbisher.svc.cluster.local:8080/api/check/readiness; do
++                echo "Waiting for controlplane to be ready..."
++                sleep 5
++              done
++              echo ""
++              echo "Controlplane is ready!"
++      containers:
++        - name: seed-controlplane
++          image: curlimages/curl:latest
++          command:
++            - sh
++            - -c
++            - |
++              set -e
++
++              MGMT_URL="http://controlplane.refurbisher.svc.cluster.local:8081/api/mgmt/v5beta/celexpressions"
++
++              # Posts to the management API, treating 409 (already exists) as success.
++              create_cel() {
++                HTTP_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" -X POST "${MGMT_URL}" \
++                  -H "Content-Type: application/json" \
++                  -d "$1")
++                if [ "${HTTP_STATUS}" -eq 409 ]; then
++                  echo "⚠ CEL Expression already exists (HTTP 409), skipping."
++                elif [ "${HTTP_STATUS}" -lt 200 ] || [ "${HTTP_STATUS}" -ge 300 ]; then
++                  echo "✗ Unexpected HTTP status: ${HTTP_STATUS}"
++                  exit 1
++                fi
++              }
++
++              echo "================================================"
++              echo "Step 1: Create Membership CEL Expression "
++              echo "================================================"
++
++              create_cel '{
++                "@context": [
++                  "https://w3id.org/edc/connector/management/v2"
++                ],
++                "@type": "CelExpression",
++                "@id": "membership-cel",
++                "leftOperand": "MembershipCredential",
++                "description": "Expression for evaluating membership credential",
++                "scopes": [
++                  "catalog",
++                  "contract.negotiation",
++                  "transfer.process"
++                ],
++                "expression": "ctx.agent.claims.vc.filter(c, c.type.exists(t, t == '\''MembershipCredential'\'')).exists(c, c.credentialSubject.exists(cs, timestamp(cs.membershipStartDate) < now))"
++              }'
++
++              echo "✓ Membership CEL Expression done"
++
++              echo ""
++              echo "================================================"
++              echo "Step 2: Create ManufacturerCredential CEL Expression"
++              echo "================================================"
++
++              create_cel '{
++                "@context": [
++                  "https://w3id.org/edc/connector/management/v2"
++                ],
++                "@type": "CelExpression",
++                "@id": "manufacturer-cel",
++                "leftOperand": "ManufacturerCredential",
++                "description": "Expression for evaluating manufacturer credential",
++                "scopes": [
++                  "catalog",
++                  "contract.negotiation",
++                  "transfer.process"
++                ],
++                "expression": "ctx.agent.claims.vc.filter(c, c.type.exists(t, t == '\''ManufacturerCredential'\'')).exists(c, c.credentialSubject.exists(cs, cs.part_types == this.rightOperand))"
++              }'
++
++              echo "✓ ManufacturerCredential CEL Expression done"
++
++              echo ""
++              echo "================================================"
++              echo "Controlplane seeding completed successfully!"
++              echo "================================================"
++
+diff --git a/k8s/refurbisher/application/controlplane.yaml b/k8s/refurbisher/application/controlplane.yaml
+new file mode 100644
+index 0000000..53ad120
+--- /dev/null
++++ b/k8s/refurbisher/application/controlplane.yaml
+@@ -0,0 +1,112 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: controlplane
++  namespace: refurbisher
++  labels:
++    app: controlplane
++    type: edc-app
++spec:
++  replicas: 1
++  selector:
++    matchLabels:
++      app: controlplane
++  template:
++    metadata:
++      name: controlplane
++      labels:
++        app: controlplane
++        platform: edcv
++        type: edc-app
++    spec:
++      containers:
++        - name: controlplane
++          image: ghcr.io/eclipse-edc/minimumviabledataspace/controlplane:latest
++          imagePullPolicy: Always
++          envFrom:
++            - configMapRef: { name: controlplane-config }
++          ports:
++            - containerPort: 1044
++              name: debug-port
++          livenessProbe:
++            httpGet:
++              path: /api/check/liveness
++              port: 8080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++          readinessProbe:
++            httpGet:
++              path: /api/check/readiness
++              port: 8080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++          startupProbe:
++            httpGet:
++              path: /api/check/startup
++              port: 8080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++      restartPolicy: Always
++
++---
++apiVersion: v1
++kind: Service
++metadata:
++  name: controlplane
++  namespace: refurbisher
++spec:
++  type: ClusterIP
++  selector:
++    app: controlplane
++  ports:
++    - name: health
++      port: 8080
++      targetPort: 8080
++    - name: management
++      port: 8081
++      targetPort: 8081
++    - name: protocol
++      port: 8082
++      targetPort: 8082
++    - name: debug
++      port: 1044
++      targetPort: 1044
++
++---
++apiVersion: gateway.networking.k8s.io/v1
++kind: HTTPRoute
++metadata:
++  name: controlplane
++  namespace: refurbisher
++spec:
++  parentRefs:
++    - name: refurbisher-gateway
++      kind: Gateway
++      sectionName: http
++  hostnames:
++    - cp.refurbisher.localhost
++  rules:
++    - matches:
++        - path:
++            type: PathPrefix
++            value: /
++      backendRefs:
++        - name: controlplane
++          port: 8081
++          weight: 1
+\ No newline at end of file
+diff --git a/k8s/refurbisher/application/identityhub-config.yaml b/k8s/refurbisher/application/identityhub-config.yaml
+new file mode 100644
+index 0000000..8307b84
+--- /dev/null
++++ b/k8s/refurbisher/application/identityhub-config.yaml
+@@ -0,0 +1,55 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++apiVersion: v1
++kind: ConfigMap
++metadata:
++  name: ih-config
++  namespace: refurbisher
++data:
++  edc.hostname: "identityhub.refurbisher.svc.cluster.local"
++  edc.iam.credentia.revocation.mimetype: "application/json"
++  edc.iam.did.web.use.https: "false"
++  edc.ih.iam.publickey.alias: "publickey-alias"
++  web.http.port: "7080"
++  web.http.path: "/api"
++  web.http.identity.port: "7081"
++  web.http.identity.path: "/api/identity"
++  web.http.identity.auth.key: "password"
++  web.http.credentials.port: "7082"
++  web.http.credentials.path: "/api/credentials"
++  web.http.did.port: "7083"
++  web.http.did.path: "/"
++  web.http.sts.port: "7084"
++  web.http.sts.path: "/api/sts"
++  JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=1044"
++
++  edc.vault.hashicorp.url: "http://vault.refurbisher.svc.cluster.local:8200"
++  edc.vault.hashicorp.token: "root"
++
++  edc.datasource.default.url: "jdbc:postgresql://postgres.refurbisher.svc.cluster.local:5432/identityhub"
++  edc.datasource.default.user: "ih"
++  edc.datasource.default.password: "ih"
++  edc.sql.schema.autocreate: "true"
++  edc.iam.accesstoken.jti.validation: "true"
++  # grace period for credential expiry, 3600*24 = 1 day
++  edc.iam.credential.renewal.graceperiod: "86400"
++
++  edc.encryption.aes.key.alias: "aes-key-alias"
++  # Oauth2 config
++  # KeyCloak takes the `iss` claim's host from the request URL. For now, this is the URL defined in the ingress route.
++  # to do this properly, we should probably configure the following properties on the ingress route:
++  #    proxy_set_header Host $host;
++  #    proxy_set_header X-Forwarded-Proto $scheme;
++  edc.iam.oauth2.issuer: "http://keycloak.mvd-common.svc.cluster.local:8080/realms/mvd"
++  edc.iam.oauth2.jwks.url: "http://keycloak.mvd-common.svc.cluster.local:8080/realms/mvd/protocol/openid-connect/certs"
+\ No newline at end of file
+diff --git a/k8s/refurbisher/application/identityhub-seed.yaml b/k8s/refurbisher/application/identityhub-seed.yaml
+new file mode 100644
+index 0000000..d4447a3
+--- /dev/null
++++ b/k8s/refurbisher/application/identityhub-seed.yaml
+@@ -0,0 +1,268 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++# This seed job creates a participant context in the refurbisher's IdentityHub and a holder entry in the IssuerService.
++
++---
++apiVersion: batch/v1
++kind: Job
++metadata:
++  name: identityhub-seed
++  namespace: refurbisher
++  labels:
++    app: identityhub-seed
++    type: edc-job
++spec:
++  backoffLimit: 5
++  template:
++    metadata:
++      labels:
++        app: identityhub-seed
++        type: edc-job
++    spec:
++      restartPolicy: OnFailure
++      initContainers:
++        - name: wait-for-dependencies
++          image: curlimages/curl:latest
++          env:
++            - name: KC_HOST
++              value: "http://keycloak.mvd-common.svc.cluster.local:8080"
++
++          command:
++            - sh
++            - -c
++            - |
++              until curl -sf http://identityhub.refurbisher.svc.cluster.local:7080/api/check/readiness; do
++                echo "Waiting for identityhub to be ready..."
++                sleep 5
++              done
++              echo ""
++              echo "IdentityHub is ready!"
++
++              until curl -sf http://issuerservice.issuer.svc.cluster.local:10010/api/check/readiness; do
++                echo "Waiting for issuer service to be ready..."
++                sleep 5
++              done
++              echo ""
++              echo "IssuerService is ready!"
++              
++              # Wait for Keycloak
++              echo "Waiting for Keycloak to be ready..."
++              until wget -q --spider "${KC_HOST}/realms/mvd/.well-known/openid-configuration" > /dev/null 2>&1; do
++                echo "Keycloak not ready yet, retrying in 2 seconds..."
++                sleep 2
++              done
++              echo "Keycloak is ready!"
++      containers:
++
++        - name: seed-identityhub
++          image: curlimages/curl:latest
++          env:
++              - name: KC_HOST
++                value: "http://keycloak.mvd-common.svc.cluster.local:8080"
++              - name: PROVISIONER_CLIENT_ID
++                value: "provisioner"
++              - name: PROVISIONER_CLIENT_SECRET
++                value: "provisioner-secret"
++              - name: ADMIN_CLIENT_ID
++                value: "admin"
++              - name: ADMIN_CLIENT_SECRET
++                value: "edc-v-admin-secret"
++              - name: IH_URL
++                value: "http://identityhub.refurbisher.svc.cluster.local:7081/api/identity/v1alpha/participants/"
++              - name: PARTICIPANT_DID
++                value: "did:web:identityhub.refurbisher.svc.cluster.local%3A7083:refurbisher"
++              - name: PARTICIPANT_ID
++                value: "refurbisher-participant"
++              - name: ISSUER_CLIENT_ID
++                value: "issuer"
++              - name: ISSUER_CLIENT_SECRET
++                value: "issuer-secret"
++              - name: ISSUER_ADMIN_URL
++                value: "http://issuerservice.issuer.svc.cluster.local:10013/api/admin/v1alpha"
++          command:
++            - sh
++            - -c
++            - |
++              set -e
++              
++              echo ""
++              echo "================================================"
++              echo "Step 1: Create Consumer Holder in IssuerService"
++              echo "================================================"
++
++              ISSUER_TOKEN=$(curl -sf -X POST "${KC_HOST}/realms/mvd/protocol/openid-connect/token" \
++                -H "Content-Type: application/x-www-form-urlencoded" \
++                -d "grant_type=client_credentials" \
++                -d "client_id=${ISSUER_CLIENT_ID}" \
++                -d "client_secret=${ISSUER_CLIENT_SECRET}" \
++                -d "scope=issuer-admin-api:write" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
++
++              if [ -z "$ISSUER_TOKEN" ]; then
++                echo "Failed to get issuer token"
++                exit 1
++              fi
++
++              RESPONSE=$(curl -sS -w "\n%{http_code}" -X POST "${ISSUER_ADMIN_URL}/participants/issuer/holders" \
++                -H "Authorization: Bearer ${ISSUER_TOKEN}" \
++                -H "Content-Type: application/json" \
++                -d "{
++                  \"did\": \"${PARTICIPANT_DID}\",
++                  \"holderId\": \"${PARTICIPANT_DID}\",
++                  \"name\": \"MVD Consumer Participant\"
++                }")
++              HTTP_STATUS=$(echo "${RESPONSE}" | tail -n1)
++              BODY=$(echo "${RESPONSE}" | sed '$d')
++              if [ "${HTTP_STATUS}" -eq 200 ] || [ "${HTTP_STATUS}" -eq 201 ]; then
++                echo "✓ Consumer holder created in IssuerService"
++              elif [ "${HTTP_STATUS}" -eq 409 ]; then
++                echo "⚠ Consumer holder already exists (HTTP 409), skipping."
++              else
++                echo "✗ Unexpected HTTP status: ${HTTP_STATUS}"
++                echo "Response body: ${BODY}"
++                exit 1
++              fi
++
++              echo "================================================"
++              echo "Step 2: Create Consumer Participant Context in IdentityHub"
++              echo "================================================"
++              
++              PROVISIONER_TOKEN=$(curl -sf -X POST "${KC_HOST}/realms/mvd/protocol/openid-connect/token" \
++                  -H "Content-Type: application/x-www-form-urlencoded" \
++                  -d "grant_type=client_credentials" \
++                  -d "client_id=${PROVISIONER_CLIENT_ID}" \
++                  -d "client_secret=${PROVISIONER_CLIENT_SECRET}" \
++                  -d "scope=issuer-admin-api:write" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
++
++                if [ -z "$PROVISIONER_TOKEN" ]; then
++                  echo "Failed to get issuer token"
++                  exit 1
++                fi
++
++              RESPONSE=$(curl -sS -w "\n%{http_code}" -X POST "${IH_URL}" \
++                -H "Authorization: Bearer ${PROVISIONER_TOKEN}" \
++                -H "Content-Type: application/json" \
++                -d "{
++                  \"roles\": [],
++                  \"serviceEndpoints\": [
++                    {
++                      \"type\": \"CredentialService\",
++                      \"serviceEndpoint\": \"http://identityhub.refurbisher.svc.cluster.local:7082/api/credentials/v1/participants/${PARTICIPANT_ID}\",
++                      \"id\": \"refurbisher-credentialservice-1\"
++                    },
++                    {
++                      \"type\": \"ProtocolEndpoint\",
++                      \"serviceEndpoint\": \"http://controlplane.refurbisher.svc.cluster.local:8082/api/dsp/2025-1\",
++                      \"id\": \"refurbisher-dsp\"
++                    }
++                  ],
++                  \"active\": true,
++                  \"participantId\": \"${PARTICIPANT_DID}\",
++                  \"participantContextId\": \"${PARTICIPANT_ID}\",
++                  \"did\": \"${PARTICIPANT_DID}\",
++                  \"key\": {
++                    \"keyId\": \"${PARTICIPANT_DID}#key-1\",
++                    \"privateKeyAlias\": \"${PARTICIPANT_DID}#key-1\",
++                    \"keyGeneratorParams\": {
++                      \"algorithm\": \"EC\"
++                    }
++                  }
++                }")
++              HTTP_STATUS=$(echo "${RESPONSE}" | tail -n1)
++              BODY=$(echo "${RESPONSE}" | sed '$d')
++              if [ "${HTTP_STATUS}" -eq 200 ] || [ "${HTTP_STATUS}" -eq 201 ]; then
++                echo "✓ Consumer participant context created"
++              elif [ "${HTTP_STATUS}" -eq 409 ]; then
++                echo "⚠ Consumer participant context already exists (HTTP 409), skipping."
++              else
++                echo "✗ Unexpected HTTP status: ${HTTP_STATUS}"
++                echo "Response body: ${BODY}"
++                exit 1
++              fi
++
++              echo "================================================"
++              echo "Step 3: Requesting credential issuance"
++              echo "================================================"
++              
++              ADMIN_TOKEN=$(curl -sf -X POST "${KC_HOST}/realms/mvd/protocol/openid-connect/token" \
++                  -H "Content-Type: application/x-www-form-urlencoded" \
++                  -d "grant_type=client_credentials" \
++                  -d "client_id=${ADMIN_CLIENT_ID}" \
++                  -d "client_secret=${ADMIN_CLIENT_SECRET}" \
++                  -d "scope=identity-api:write" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
++
++                if [ -z "$ADMIN_TOKEN" ]; then
++                  echo "Failed to get OAuth2 token"
++                  exit 1
++                fi
++              
++              HOLDER_PID="credential-request-1"
++              RESPONSE=$(curl -sS -w "\n%{http_code}" -X POST "${IH_URL}${PARTICIPANT_ID}/credentials/request" \
++                -H "Authorization: Bearer ${ADMIN_TOKEN}" \
++                -H "Content-Type: application/json" \
++                -d "{
++                      \"issuerDid\": \"did:web:issuerservice.issuer.svc.cluster.local%3A10016:issuer\",
++                      \"holderPid\": \"${HOLDER_PID}\",
++                      \"credentials\": [{
++                        \"format\": \"VC1_0_JWT\",
++                        \"type\": \"MembershipCredential\",
++                        \"id\": \"membership-credential-def\"
++                      },
++                      {
++                        \"format\": \"VC1_0_JWT\",
++                        \"type\": \"ManufacturerCredential\",
++                        \"id\": \"manufacturer-credential-def\"
++                    }]
++                  }")
++              
++              HTTP_STATUS=$(echo "${RESPONSE}" | tail -n1)
++              if [ "${HTTP_STATUS}" -eq 201 ]; then
++                echo "✓ Consumer participant context created"
++              else
++                echo "✗ Unexpected HTTP status: ${HTTP_STATUS}"
++                echo "Response body: ${RESPONSE}"
++                exit 1
++              fi
++              
++              echo "================================================"
++              echo "Step 4: Wait for credentials to be issued"
++              echo "================================================"
++
++              STATUS=""
++              MAX_RETRIES=30
++              RETRY=0
++              while [ "${STATUS}" != "ISSUED" ]; do
++                if [ "${RETRY}" -ge "${MAX_RETRIES}" ]; then
++                  echo "✗ Credentials not ISSUED after ${MAX_RETRIES} attempts"
++                  exit 1
++                fi
++                RESPONSE=$(curl -sS -w "\n%{http_code}" "${IH_URL}${PARTICIPANT_ID}/credentials/request/${HOLDER_PID}" \
++                  -H "Authorization: Bearer ${ADMIN_TOKEN}")
++                HTTP_STATUS=$(echo "${RESPONSE}" | tail -n1)
++                BODY=$(echo "${RESPONSE}" | sed '$d')
++                if [ "${HTTP_STATUS}" -ne 200 ]; then
++                  echo "✗ Unexpected HTTP status: ${HTTP_STATUS}"
++                  echo "Response body: ${BODY}"
++                  exit 1
++                fi
++                STATUS=$(echo "${BODY}" | sed -n 's/.*"status":"\([^"]*\)".*/\1/p')
++                echo "Credential status: ${STATUS}"
++                RETRY=$((RETRY + 1))
++                sleep 5
++              done
++              echo "✓ Credentials are ISSUED"
++
++              echo ""
++              echo "================================================"
++              echo "IdentityHub seeding completed successfully!"
++              echo "================================================"
+\ No newline at end of file
+diff --git a/k8s/refurbisher/application/identityhub.yaml b/k8s/refurbisher/application/identityhub.yaml
+new file mode 100644
+index 0000000..c4cb4fd
+--- /dev/null
++++ b/k8s/refurbisher/application/identityhub.yaml
+@@ -0,0 +1,131 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++---
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: identityhub
++  namespace: refurbisher
++  labels:
++    app: identityhub
++    type: edc-app
++spec:
++  replicas: 1
++  selector:
++    matchLabels:
++      app: identityhub
++  template:
++    metadata:
++      labels:
++        app: identityhub
++        type: edc-app
++    spec:
++      containers:
++        - name: identityhub
++          image: ghcr.io/eclipse-edc/minimumviabledataspace/identity-hub:latest
++          imagePullPolicy: Always
++          envFrom:
++            - configMapRef:
++                name: ih-config
++          ports:
++            - containerPort: 1044
++              name: debug
++          livenessProbe:
++            httpGet:
++              path: /api/check/liveness
++              port: 7080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++          readinessProbe:
++            httpGet:
++              path: /api/check/readiness
++              port: 7080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++          startupProbe:
++            httpGet:
++              path: /api/check/startup
++              port: 7080
++            failureThreshold: 10
++            periodSeconds: 5
++            timeoutSeconds: 120
++
++---
++apiVersion: v1
++kind: Service
++metadata:
++  name: identityhub
++  namespace: refurbisher
++spec:
++  type: ClusterIP
++  selector:
++    app: identityhub
++  ports:
++    - port: 7080
++      targetPort: 7080
++      name: web
++    - port: 7082
++      targetPort: 7082
++      name: creds-port
++    - port: 1044
++      targetPort: 1044
++      name: debug
++    - port: 7081
++      targetPort: 7081
++      name: identity-api
++    - port: 7083
++      targetPort: 7083
++      name: did
++    - port: 7084
++      targetPort: 7084
++      name: sts
++
++---
++apiVersion: gateway.networking.k8s.io/v1
++kind: HTTPRoute
++metadata:
++  name: identityhub
++  namespace: refurbisher
++spec:
++  parentRefs:
++    - name: refurbisher-gateway
++      kind: Gateway
++      sectionName: http
++  hostnames:
++    - ih.refurbisher.localhost
++  rules:
++    - matches:
++        - path:
++            type: PathPrefix
++            value: /cs
++      filters:
++        - type: URLRewrite
++          urlRewrite:
++            path:
++              type: ReplacePrefixMatch
++              replacePrefixMatch: /
++      backendRefs:
++        - name: identityhub
++          port: 7081
++
++    # DID Route
++    - matches:
++        - path:
++            type: PathPrefix
++            value: /
++      backendRefs:
++        - name: identityhub
++          port: 7083
+\ No newline at end of file
+diff --git a/k8s/refurbisher/base/gateway.yaml b/k8s/refurbisher/base/gateway.yaml
+new file mode 100644
+index 0000000..802eb9c
+--- /dev/null
++++ b/k8s/refurbisher/base/gateway.yaml
+@@ -0,0 +1,31 @@
++#
++# Copyright (c) 2025 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++---
++apiVersion: gateway.networking.k8s.io/v1
++kind: Gateway
++metadata:
++  name: refurbisher-gateway
++  namespace: refurbisher
++spec:
++  gatewayClassName: traefik
++  listeners:
++    - name: http
++      protocol: HTTP
++      port: 80
++      allowedRoutes:
++        namespaces:
++          from: All  #or Same or Selector
++#        kinds:
++#          - kind: HTTPRoute
++#            group: gateway.networking.k8s.io
+\ No newline at end of file
+diff --git a/k8s/refurbisher/base/namespace.yaml b/k8s/refurbisher/base/namespace.yaml
+new file mode 100644
+index 0000000..91c2024
+--- /dev/null
++++ b/k8s/refurbisher/base/namespace.yaml
+@@ -0,0 +1,17 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++apiVersion: v1
++kind: Namespace
++metadata:
++  name: refurbisher
+diff --git a/k8s/refurbisher/base/postgres.yaml b/k8s/refurbisher/base/postgres.yaml
+new file mode 100644
+index 0000000..71d48ae
+--- /dev/null
++++ b/k8s/refurbisher/base/postgres.yaml
+@@ -0,0 +1,83 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: postgres
++  namespace: refurbisher
++  labels:
++    type: edc-infra
++spec:
++  replicas: 1
++  selector:
++    matchLabels:
++      app: postgres
++  template:
++    metadata:
++      labels:
++        app: postgres
++        platform: edcv
++        type: edc-infra
++    spec:
++      containers:
++        - name: postgres
++          image: postgres:17.7-alpine
++          ports:
++            - containerPort: 5432
++          env:
++            - name: POSTGRES_DB
++              value: "controlplane"
++            - name: POSTGRES_USER
++              value: "cp"
++            - name: POSTGRES_PASSWORD
++              value: "cp"
++          volumeMounts:
++            - name: init-script
++              mountPath: /docker-entrypoint-initdb.d
++      volumes:
++        - name: init-script
++          configMap:
++            name: postgres-init
++---
++apiVersion: v1
++kind: Service
++metadata:
++  name: postgres
++  namespace: refurbisher
++spec:
++  selector:
++    app: postgres
++  ports:
++    - port: 5432
++      targetPort: 5432
++
++---
++apiVersion: v1
++kind: ConfigMap
++metadata:
++  name: postgres-init
++  namespace: refurbisher
++data:
++  init.sql: |
++    CREATE DATABASE identityhub;
++    CREATE USER ih WITH PASSWORD 'ih';
++    GRANT ALL PRIVILEGES ON DATABASE identityhub TO ih;
++    \c identityhub
++    GRANT ALL ON SCHEMA public TO ih;
++    
++    CREATE DATABASE dataplane;
++    CREATE USER dp WITH PASSWORD 'dp';
++    GRANT ALL PRIVILEGES ON DATABASE dataplane TO dp;
++    \c dataplane
++    GRANT ALL ON SCHEMA public TO dp;
+\ No newline at end of file
+diff --git a/k8s/refurbisher/base/vault.yaml b/k8s/refurbisher/base/vault.yaml
+new file mode 100644
+index 0000000..40b99fe
+--- /dev/null
++++ b/k8s/refurbisher/base/vault.yaml
+@@ -0,0 +1,208 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: vault
++  namespace: refurbisher
++  labels:
++    type: edc-infra
++spec:
++  replicas: 1
++  selector:
++    matchLabels:
++      app: vault
++  template:
++    metadata:
++      labels:
++        app: vault
++        type: edc-infra
++    spec:
++      containers:
++        - name: vault
++          image: hashicorp/vault:latest
++          ports:
++            - containerPort: 8200
++          env:
++            - name: VAULT_DEV_ROOT_TOKEN_ID
++              value: "root"
++            - name: VAULT_DEV_LISTEN_ADDRESS
++              value: "0.0.0.0:8200"
++            - name: SKIP_SETCAP
++              value: "true"
++          args:
++            - "server"
++            - "-dev"
++
++---
++apiVersion: v1
++kind: ServiceAccount
++metadata:
++  name: vault-auth
++  namespace: refurbisher
++
++---
++apiVersion: batch/v1
++kind: Job
++metadata:
++  name: vault-bootstrap
++  namespace: refurbisher
++spec:
++  backoffLimit: 10
++  template:
++    metadata:
++      labels:
++        type: edc-job
++    spec:
++      serviceAccountName: vault-auth
++      containers:
++        - name: vault-cli
++          image: hashicorp/vault:latest
++          env:
++            - name: VAULT_ADDR
++              value: "http://vault.refurbisher.svc.cluster.local:8200"
++            - name: VAULT_TOKEN
++              value: "root"
++          command: [ "sh", "-ec" ]
++          args:
++            - |
++              # Wait for vault to be ready
++              echo "Waiting for Vault to be ready..."
++              until vault status > /dev/null 2>&1; do
++                echo "Vault not ready yet, retrying in 2 seconds..."
++                sleep 2
++              done
++              echo "Vault is ready!"
++              
++              # Wait for Keycloak to be ready
++              echo "Waiting for Keycloak to be ready..."
++              until wget -q --spider http://keycloak.mvd-common.svc.cluster.local:8080/realms/mvd/.well-known/openid-configuration > /dev/null 2>&1; do
++                echo "Keycloak not ready yet, retrying in 2 seconds..."
++                sleep 2
++              done
++              echo "Keycloak is ready!"
++              
++              # Enable JWT auth method
++              vault auth enable jwt || true
++
++              # Configure JWT auth (example: using Keycloak as JWT backend)
++              vault write auth/jwt/config \
++                jwks_url="http://keycloak.mvd-common.svc.cluster.local:8080/realms/mvd/protocol/openid-connect/certs" \
++                default_role="participant" || { echo "Failed to configure JWT auth"; exit 1; }
++
++              # create mount for participants, each stores their secrets in a subdirectory
++              vault secrets enable -path=participants -version=2 kv || { echo "Failed to enable secrets engine"; exit 1; }
++
++              # get accessor for entity aliases
++              ACCESSOR=$(vault auth list | grep 'jwt/' | awk '{print $3}')
++              if [ -z "$ACCESSOR" ]; then
++                echo "Failed to get JWT accessor"
++                exit 1
++              fi
++              echo "Using JWT accessor: $ACCESSOR"
++
++
++              # Allow full CRUD + list on the participant's own data path
++
++              cat <<EOF | vault policy write participants-restricted - || { echo "Failed to write policy"; exit 1; }
++              path "participants/data/{{identity.entity.aliases.${ACCESSOR}.name}}/*" {
++                  capabilities = ["create", "read", "update", "delete", "list"]
++              }
++
++              path "participants/metadata/{{identity.entity.aliases.${ACCESSOR}.name}}/*" {
++                   capabilities = ["list"]
++              }
++              EOF
++
++              vault write auth/jwt/role/participant -<<EOF || { echo "Failed to create JWT role"; exit 1; }
++              {
++                "role_type": "jwt",
++                "user_claim": "participant_context_id",
++                "bound_issuer": "http://vault.refurbisher.localhost/realms/mvd",
++                "bound_claims": {
++                  "role": "participant"
++                },
++                "token_policies": ["participants-restricted"],
++                "clock_skew_leeway": 60
++              }
++              EOF
++              
++              
++              # Allow full CRUD + list for provisioner
++              cat <<EOF | vault policy write provisioner-policy - || { echo "Failed to write policy"; exit 1; }
++              path "*" {
++                capabilities = ["create", "read", "update", "delete", "list", "sudo"]
++              }
++              
++              path "sys/*" {
++                capabilities = ["create", "read", "update", "delete", "list", "sudo"]
++              }
++              EOF
++              
++              vault write auth/jwt/role/provisioner -<<EOF || { echo "Failed to create provisioner JWT role"; exit 1; }
++              {
++                "role_type": "jwt",
++                "user_claim": "azp",
++                "bound_issuer": "http://vault.refurbisher.localhost/realms/mvd",
++                "bound_claims": {
++                  "role": "provisioner"
++                },
++                "token_policies": ["provisioner-policy"],
++                "clock_skew_leeway": 60
++              }
++              EOF
++              vault write secret/data/aes-key-alias -<<EOF || { echo "Failed to create ase key entry"; exit 1; }
++              {
++                "data": {
++                  "content": "yHo9w6m2KOI3FE7vI+fcN6j86JDQ6V10lJPlv9lLWoE="
++                }
++              }
++              EOF
++              
++              echo "Vault bootstrap completed successfully!"
++      restartPolicy: OnFailure
++
++
++---
++apiVersion: v1
++kind: Service
++metadata:
++  name: vault
++  namespace: refurbisher
++spec:
++  selector:
++    app: vault
++  ports:
++    - port: 8200
++      targetPort: 8200
++
++---
++apiVersion: gateway.networking.k8s.io/v1
++kind: HTTPRoute
++metadata:
++  name: vault
++  namespace: refurbisher
++spec:
++  parentRefs:
++    - name: refurbisher-gateway
++  hostnames:
++    - vault.refurbisher.localhost
++  rules:
++    - matches:
++        - path:
++            type: PathPrefix
++            value: /
++      backendRefs:
++        - name: vault
++          port: 8200
+\ No newline at end of file
+diff --git a/k8s/refurbisher/kustomization.yml b/k8s/refurbisher/kustomization.yml
+new file mode 100644
+index 0000000..89a29f0
+--- /dev/null
++++ b/k8s/refurbisher/kustomization.yml
+@@ -0,0 +1,24 @@
++#
++# Copyright (c) 2026 Metaform Systems, Inc.
++#
++# This program and the accompanying materials are made available under the
++# terms of the Apache License, Version 2.0 which is available at
++# https://www.apache.org/licenses/LICENSE-2.0
++#
++# SPDX-License-Identifier: Apache-2.0
++#
++# Contributors:
++#      Metaform Systems, Inc. - initial API and implementation
++#
++
++resources:
++  - base/namespace.yaml
++  - base/vault.yaml
++  - base/gateway.yaml
++  - base/postgres.yaml
++  - application/controlplane-config.yaml
++  - application/controlplane.yaml
++  - application/controlplane-seed.yaml
++  - application/identityhub-config.yaml
++  - application/identityhub.yaml
++  - application/identityhub-seed.yaml
+\ No newline at end of file
+diff --git a/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/legitimateinterest/LegitimateInterestAttestationSource.java b/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/legitimateinterest/LegitimateInterestAttestationSource.java
+new file mode 100644
+index 0000000..3c78f96
+--- /dev/null
++++ b/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/legitimateinterest/LegitimateInterestAttestationSource.java
+@@ -0,0 +1,18 @@
++package org.eclipse.edc.issuerservice.seed.attestation.legitimateinterest;
++
++import org.eclipse.edc.issuerservice.spi.issuance.attestation.AttestationContext;
++import org.eclipse.edc.issuerservice.spi.issuance.attestation.AttestationSource;
++import org.eclipse.edc.spi.result.Result;
++
++import java.time.Instant;
++import java.util.Map;
++
++public class LegitimateInterestAttestationSource implements AttestationSource {
++    @Override
++    public Result<Map<String, Object>> execute(AttestationContext context) {
++        return Result.success(Map.of(
++                "interestBasis", "product_lifecycle",
++                "grantedSince", Instant.now().toString(),
++                "id", context.participantContextId()));
++    }
++}
+\ No newline at end of file
+diff --git a/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationExtension.java b/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationExtension.java
+new file mode 100644
+index 0000000..fb209c9
+--- /dev/null
++++ b/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationExtension.java
+@@ -0,0 +1,32 @@
++package org.eclipse.edc.issuerservice.seed.attestation.marketsurveillance;
++
++import org.eclipse.edc.issuerservice.spi.issuance.attestation.AttestationDefinitionValidatorRegistry;
++import org.eclipse.edc.issuerservice.spi.issuance.attestation.AttestationSourceFactoryRegistry;
++import org.eclipse.edc.runtime.metamodel.annotation.Extension;
++import org.eclipse.edc.runtime.metamodel.annotation.Inject;
++import org.eclipse.edc.spi.system.ServiceExtension;
++import org.eclipse.edc.spi.system.ServiceExtensionContext;
++
++import static org.eclipse.edc.issuerservice.seed.attestation.marketsurveillance.MarketSurveillanceAttestationExtension.NAME;
++
++@Extension(NAME)
++public class MarketSurveillanceAttestationExtension implements ServiceExtension {
++    public static final String NAME = "Market Surveillance Attestations Extension";
++
++    @Inject
++    private AttestationSourceFactoryRegistry registry;
++
++    @Inject
++    private AttestationDefinitionValidatorRegistry validatorRegistry;
++
++    @Override
++    public String name() {
++        return NAME;
++    }
++
++    @Override
++    public void initialize(ServiceExtensionContext context) {
++        registry.registerFactory("marketsurveillance", new MarketSurveillanceAttestationSourceFactory());
++        validatorRegistry.registerValidator("marketsurveillance", new MarketSurveillanceAttestationSourceValidator());
++    }
++}
+\ No newline at end of file
+diff --git a/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationSource.java b/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationSource.java
+new file mode 100644
+index 0000000..f780803
+--- /dev/null
++++ b/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationSource.java
+@@ -0,0 +1,18 @@
++package org.eclipse.edc.issuerservice.seed.attestation.marketsurveillance;
++
++import org.eclipse.edc.issuerservice.spi.issuance.attestation.AttestationContext;
++import org.eclipse.edc.issuerservice.spi.issuance.attestation.AttestationSource;
++import org.eclipse.edc.spi.result.Result;
++
++import java.time.Instant;
++import java.util.Map;
++
++public class MarketSurveillanceAttestationSource implements AttestationSource {
++    @Override
++    public Result<Map<String, Object>> execute(AttestationContext context) {
++        return Result.success(Map.of(
++                "authorityRole", "notified_body",
++                "grantedSince", Instant.now().toString(),
++                "id", context.participantContextId()));
++    }
++}
+\ No newline at end of file
+diff --git a/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationSourceFactory.java b/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationSourceFactory.java
+new file mode 100644
+index 0000000..5d767fb
+--- /dev/null
++++ b/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationSourceFactory.java
+@@ -0,0 +1,12 @@
++package org.eclipse.edc.issuerservice.seed.attestation.marketsurveillance;
++
++import org.eclipse.edc.issuerservice.spi.issuance.attestation.AttestationSource;
++import org.eclipse.edc.issuerservice.spi.issuance.attestation.AttestationSourceFactory;
++import org.eclipse.edc.issuerservice.spi.issuance.model.AttestationDefinition;
++
++public class MarketSurveillanceAttestationSourceFactory implements AttestationSourceFactory {
++    @Override
++    public AttestationSource createSource(AttestationDefinition definition) {
++        return new MarketSurveillanceAttestationSource();
++    }
++}
+\ No newline at end of file
+diff --git a/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationSourceValidator.java b/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationSourceValidator.java
+new file mode 100644
+index 0000000..1098289
+--- /dev/null
++++ b/launchers/issuerservice/src/main/java/org/eclipse/edc/issuerservice/seed/attestation/marketsurveillance/MarketSurveillanceAttestationSourceValidator.java
+@@ -0,0 +1,12 @@
++package org.eclipse.edc.issuerservice.seed.attestation.marketsurveillance;
++
++import org.eclipse.edc.issuerservice.spi.issuance.model.AttestationDefinition;
++import org.eclipse.edc.validator.spi.ValidationResult;
++import org.eclipse.edc.validator.spi.Validator;
++
++public class MarketSurveillanceAttestationSourceValidator implements Validator<AttestationDefinition> {
++    @Override
++    public ValidationResult validate(AttestationDefinition input) {
++        return ValidationResult.success();
++    }
++}
+\ No newline at end of file
+diff --git a/launchers/issuerservice/src/main/resources/META-INF/services/org.eclipse.edc.spi.system.ServiceExtension b/launchers/issuerservice/src/main/resources/META-INF/services/org.eclipse.edc.spi.system.ServiceExtension
+index 0c6d46b..dded90e 100644
+--- a/launchers/issuerservice/src/main/resources/META-INF/services/org.eclipse.edc.spi.system.ServiceExtension
++++ b/launchers/issuerservice/src/main/resources/META-INF/services/org.eclipse.edc.spi.system.ServiceExtension
+@@ -14,3 +14,8 @@
+ org.eclipse.edc.issuerservice.seed.attestation.demo.DemoAttestationsExtension
+ org.eclipse.edc.issuerservice.seed.attestation.manufacturer.ManufacturerAttestationExtension
+ org.eclipse.edc.issuerservice.seed.attestation.membership.MembershipAttestationsExtension
++org.eclipse.edc.issuerservice.seed.attestation.demo.DemoAttestationsExtension
++org.eclipse.edc.issuerservice.seed.attestation.manufacturer.ManufacturerAttestationExtension
++org.eclipse.edc.issuerservice.seed.attestation.membership.MembershipAttestationsExtension
++org.eclipse.edc.issuerservice.seed.attestation.marketsurveillance.MarketSurveillanceAttestationExtension
++org.eclipse.edc.issuerservice.seed.attestation.legitimateinterest.LegitimateInterestAttestationExtension
