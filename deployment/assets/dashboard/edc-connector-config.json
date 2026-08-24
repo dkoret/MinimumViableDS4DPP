@@ -1,0 +1,41 @@
+[
+    {
+      "connectorName": "Consumer",
+      "managementUrl": "http://127.0.0.1/consumer/cp/api/management",
+      "defaultUrl": "http://127.0.0.1/consumer/health/api",
+      "protocolUrl": "http://consumer-controlplane:8082/api/dsp/2025-1",
+      "apiToken": "password",
+      "federatedCatalogEnabled": false,
+      "federatedCatalogUrl": "http://127.0.0.1/consumer/fc/api/catalog",
+      "did": "did:web:consumer-identityhub%3A7083:consumer"
+    },
+    {
+      "connectorName": "Provider",
+      "managementUrl": "http://127.0.0.1/provider-qna/cp/api/management",
+      "defaultUrl": "http://127.0.0.1/provider-qna/health/api",
+      "protocolUrl": "http://provider-qna-controlplane:8082/api/dsp/2025-1",
+      "apiToken": "password",
+      "federatedCatalogEnabled": false,
+      "did": "did:web:provider-identityhub%3A7083:provider"
+    },
+    {
+      "connectorName": "Manufacturer",
+      "managementUrl": "http://127.0.0.1/manufacturer/cp/api/management",
+      "defaultUrl": "http://127.0.0.1/manufacturer/health/api",
+      "protocolUrl": "http://manufacturer-controlplane:8082/api/dsp/2025-1",
+      "apiToken": "password",
+      "federatedCatalogEnabled": false,
+      "federatedCatalogUrl": "http://127.0.0.1/manufacturer/fc/api/catalog",
+      "did": "did:web:manufacturer-identityhub%3A7083:manufacturer"
+    },
+    {
+      "connectorName": "Refurbisher",
+      "managementUrl": "http://127.0.0.1/refurbisher/cp/api/management",
+      "defaultUrl": "http://127.0.0.1/refurbisher/health/api",
+      "protocolUrl": "http://refurbisher-controlplane:8082/api/dsp/2025-1",
+      "apiToken": "password",
+      "federatedCatalogEnabled": false,
+      "federatedCatalogUrl": "http://127.0.0.1/refurbisher/fc/api/catalog",
+      "did": "did:web:refurbisher-identityhub%3A7083:refurbisher"
+    }
+  ]

@@ -25,6 +25,14 @@ variable "provider-did" {
   default = "did:web:provider-identityhub%3A7083:provider"
 }
 
+variable "manufacturer-did" {
+  default = "did:web:manufacturer-identityhub%3A7083:manufacturer"
+}
+
+variable "refurbisher-did" {
+  default = "did:web:refurbisher-identityhub%3A7083:refurbisher"
+}
+
 variable "useSVE" {
   type        = bool
   description = "If true, the -XX:UseSVE=0 switch (Scalable Vector Extensions) will be added to the JAVA_TOOL_OPTIONS. Can help on macOs on Apple Silicon processors"

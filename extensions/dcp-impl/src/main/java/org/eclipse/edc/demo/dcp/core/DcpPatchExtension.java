@@ -32,6 +32,7 @@ import org.eclipse.edc.spi.types.TypeManager;
 import org.eclipse.edc.transform.spi.TypeTransformerRegistry;
 import org.eclipse.edc.transform.transformer.edc.to.JsonValueToGenericTypeTransformer;
 
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -68,8 +69,19 @@ public class DcpPatchExtension implements ServiceExtension {
         trustedIssuerRegistry.register(new Issuer("did:web:localhost%3A9876", Map.of()), WILDCARD); // for the standard credentials
         trustedIssuerRegistry.register(new Issuer("did:web:localhost%3A10100", Map.of()), WILDCARD); // for the credential used to demo the issuance flow
 
-        // register a default scope provider
-        var contextMappingFunction = new DefaultScopeMappingFunction(Set.of("org.eclipse.edc.vc.type:MembershipCredential:read"));
+        // Membership is always required. Extra default scopes (e.g. LegitimateInterest) can be set per participant via
+        // edc.mvd.default.scopes so catalog access policies that need LI actually receive the VC in the presentation.
+        var defaultScopes = new HashSet<>(Set.of("org.eclipse.edc.vc.type:MembershipCredential:read"));
+        var additional = context.getSetting("edc.mvd.default.scopes", "");
+        if (!additional.isBlank()) {
+            for (var scope : additional.split(",")) {
+                var trimmed = scope.trim();
+                if (!trimmed.isEmpty()) {
+                    defaultScopes.add(trimmed);
+                }
+            }
+        }
+        var contextMappingFunction = new DefaultScopeMappingFunction(defaultScopes);
 
         policyEngine.registerPostValidator(RequestCatalogPolicyContext.class, contextMappingFunction::apply);
         policyEngine.registerPostValidator(RequestContractNegotiationPolicyContext.class, contextMappingFunction::apply);
@@ -79,6 +91,7 @@ public class DcpPatchExtension implements ServiceExtension {
 
         //register scope extractor
         scopeExtractorRegistry.registerScopeExtractor(new DataAccessCredentialScopeExtractor());
+        scopeExtractorRegistry.registerScopeExtractor(new DppCredentialScopeExtractor());
 
 
         typeTransformerRegistry.register(new JsonValueToGenericTypeTransformer(typeManager, JSON_LD));

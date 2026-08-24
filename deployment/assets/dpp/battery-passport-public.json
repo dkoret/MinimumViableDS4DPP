@@ -1,0 +1,17 @@
+{
+    "passportType": "BeispielBatteryDPP",
+    "version": "beispiel-0.1",
+    "hinweis": "Nur Beispiel-Daten zum Testen. Kein echtes Produkt.",
+    "batteryId": "BEISPIEL-BATTERIE-001",
+    "productName": "Beispiel-Batterie DemoPack",
+    "manufacturer": {
+      "name": "Beispiel Hersteller GmbH",
+      "country": "BEISPIEL-LAND"
+    },
+    "chemistry": "BEISPIEL-CHEMIE",
+    "nominalCapacityKWh": 1,
+    "nominalVoltageV": 1,
+    "massKg": 1,
+    "status": "beispiel-status",
+    "manufacturingDate": "2000-01-01"
+  }

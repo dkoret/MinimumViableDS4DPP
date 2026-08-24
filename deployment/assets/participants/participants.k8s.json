@@ -1,4 +1,6 @@
 {
   "consumer-corp": "did:web:consumer-identityhub%3A7083:consumer",
-  "provider-corp": "did:web:provider-identityhub%3A7083:provider"
+  "provider-corp": "did:web:provider-identityhub%3A7083:provider",
+  "manufacturer-corp": "did:web:manufacturer-identityhub%3A7083:manufacturer",
+  "refurbisher-corp": "did:web:refurbisher-identityhub%3A7083:refurbisher"
 }

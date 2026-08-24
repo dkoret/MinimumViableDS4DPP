@@ -27,6 +27,8 @@ import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
 
+import static org.eclipse.edc.demo.dcp.policy.LegitimateInterestCredentialEvaluationFunction.LEGITIMATE_INTEREST_CONSTRAINT_KEY;
+import static org.eclipse.edc.demo.dcp.policy.MarketSurveillanceCredentialEvaluationFunction.MARKET_SURVEILLANCE_CONSTRAINT_KEY;
 import static org.eclipse.edc.demo.dcp.policy.MembershipCredentialEvaluationFunction.MEMBERSHIP_CONSTRAINT_KEY;
 import static org.eclipse.edc.policy.model.OdrlNamespace.ODRL_SCHEMA;
 
@@ -44,6 +46,14 @@ public class PolicyEvaluationExtension implements ServiceExtension {
         bindPermissionFunction(MembershipCredentialEvaluationFunction.create(), TransferProcessPolicyContext.class, TransferProcessPolicyContext.TRANSFER_SCOPE, MEMBERSHIP_CONSTRAINT_KEY);
         bindPermissionFunction(MembershipCredentialEvaluationFunction.create(), ContractNegotiationPolicyContext.class, ContractNegotiationPolicyContext.NEGOTIATION_SCOPE, MEMBERSHIP_CONSTRAINT_KEY);
         bindPermissionFunction(MembershipCredentialEvaluationFunction.create(), CatalogPolicyContext.class, CatalogPolicyContext.CATALOG_SCOPE, MEMBERSHIP_CONSTRAINT_KEY);
+
+        bindPermissionFunction(MarketSurveillanceCredentialEvaluationFunction.create(), TransferProcessPolicyContext.class, TransferProcessPolicyContext.TRANSFER_SCOPE, MARKET_SURVEILLANCE_CONSTRAINT_KEY);
+        bindPermissionFunction(MarketSurveillanceCredentialEvaluationFunction.create(), ContractNegotiationPolicyContext.class, ContractNegotiationPolicyContext.NEGOTIATION_SCOPE, MARKET_SURVEILLANCE_CONSTRAINT_KEY);
+        bindPermissionFunction(MarketSurveillanceCredentialEvaluationFunction.create(), CatalogPolicyContext.class, CatalogPolicyContext.CATALOG_SCOPE, MARKET_SURVEILLANCE_CONSTRAINT_KEY);
+
+        bindPermissionFunction(LegitimateInterestCredentialEvaluationFunction.create(), TransferProcessPolicyContext.class, TransferProcessPolicyContext.TRANSFER_SCOPE, LEGITIMATE_INTEREST_CONSTRAINT_KEY);
+        bindPermissionFunction(LegitimateInterestCredentialEvaluationFunction.create(), ContractNegotiationPolicyContext.class, ContractNegotiationPolicyContext.NEGOTIATION_SCOPE, LEGITIMATE_INTEREST_CONSTRAINT_KEY);
+        bindPermissionFunction(LegitimateInterestCredentialEvaluationFunction.create(), CatalogPolicyContext.class, CatalogPolicyContext.CATALOG_SCOPE, LEGITIMATE_INTEREST_CONSTRAINT_KEY);
 
         registerDataAccessLevelFunction();
 

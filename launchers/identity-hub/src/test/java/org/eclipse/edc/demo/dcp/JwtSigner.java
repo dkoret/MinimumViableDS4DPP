@@ -123,34 +123,68 @@ public class JwtSigner {
                             new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/provider/membership-credential.json"),
                             "did:web:provider-identityhub%3A7083:bob", DATASPACE_ISSUER_DID_K8S, ISSUER_DID_DOCUMENT_K8S),
 
-                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/provider/dataprocessor_vc.json",
-                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/provider/dataprocessor-credential.json"),
-                            "did:web:provider-identityhub%3A7083:bob", DATASPACE_ISSUER_DID_K8S, ISSUER_DID_DOCUMENT_K8S),
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/provider/legitimateinterest_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/provider/legitimateinterest-credential.json"),
+                            "did:web:provider-identityhub%3A7083:provider", DATASPACE_ISSUER_DID_K8S, ISSUER_DID_DOCUMENT_K8S),
 
                     Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/provider/unsigned/membership_vc.json",
                             new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/provider/membership-credential.json"),
                             "did:web:provider-identityhub%3A7083:bob", DATASPACE_ISSUER_DID_LOCAL, ISSUER_DID_DOCUMENT_LOCAL),
 
-                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/provider/unsigned/dataprocessor_vc.json",
-                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/provider/dataprocessor-credential.json"),
-                            "did:web:provider-identityhub%3A7083:bob", DATASPACE_ISSUER_DID_LOCAL, ISSUER_DID_DOCUMENT_LOCAL),
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/provider/unsigned/legitimateinterest_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/provider/legitimateinterest-credential.json"),
+                            "did:web:localhost%3A7093", DATASPACE_ISSUER_DID_LOCAL, ISSUER_DID_DOCUMENT_LOCAL),
 
                     // CONSUMER credentials, K8S and local
                     Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/consumer/membership_vc.json",
                             new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/consumer/membership-credential.json"),
                             "did:web:consumer-identityhub%3A7083:alice", DATASPACE_ISSUER_DID_K8S, ISSUER_DID_DOCUMENT_K8S),
 
-                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/consumer/dataprocessor_vc.json",
-                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/consumer/dataprocessor-credential.json"),
-                            "did:web:consumer-identityhub%3A7083:alice", DATASPACE_ISSUER_DID_K8S, ISSUER_DID_DOCUMENT_K8S),
-
                     Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/consumer/unsigned/membership_vc.json",
                             new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/consumer/membership-credential.json"),
                             "did:web:consumer-identityhub%3A7083:alice", DATASPACE_ISSUER_DID_LOCAL, ISSUER_DID_DOCUMENT_LOCAL),
 
-                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/consumer/unsigned/dataprocessor_vc.json",
-                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/consumer/dataprocessor-credential.json"),
-                            "did:web:consumer-identityhub%3A7083:alice", DATASPACE_ISSUER_DID_LOCAL, ISSUER_DID_DOCUMENT_LOCAL)
+                    // MANUFACTURER credentials, K8S and local
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/manufacturer/membership_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/manufacturer/membership-credential.json"),
+                            "did:web:manufacturer-identityhub%3A7083:manufacturer", DATASPACE_ISSUER_DID_K8S, ISSUER_DID_DOCUMENT_K8S),
+
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/manufacturer/marketsurveillance_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/manufacturer/marketsurveillance-credential.json"),
+                            "did:web:manufacturer-identityhub%3A7083:manufacturer", DATASPACE_ISSUER_DID_K8S, ISSUER_DID_DOCUMENT_K8S),
+
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/manufacturer/legitimateinterest_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/manufacturer/legitimateinterest-credential.json"),
+                            "did:web:manufacturer-identityhub%3A7083:manufacturer", DATASPACE_ISSUER_DID_K8S, ISSUER_DID_DOCUMENT_K8S),
+
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/manufacturer/unsigned/membership_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/manufacturer/membership-credential.json"),
+                            "did:web:localhost%3A7183", DATASPACE_ISSUER_DID_LOCAL, ISSUER_DID_DOCUMENT_LOCAL),
+
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/manufacturer/unsigned/marketsurveillance_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/manufacturer/marketsurveillance-credential.json"),
+                            "did:web:localhost%3A7183", DATASPACE_ISSUER_DID_LOCAL, ISSUER_DID_DOCUMENT_LOCAL),
+
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/manufacturer/unsigned/legitimateinterest_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/manufacturer/legitimateinterest-credential.json"),
+                            "did:web:localhost%3A7183", DATASPACE_ISSUER_DID_LOCAL, ISSUER_DID_DOCUMENT_LOCAL),
+
+                    // REFURBISHER credentials, K8S and local
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/refurbisher/membership_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/refurbisher/membership-credential.json"),
+                            "did:web:refurbisher-identityhub%3A7083:refurbisher", DATASPACE_ISSUER_DID_K8S, ISSUER_DID_DOCUMENT_K8S),
+
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/refurbisher/legitimateinterest_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/k8s/refurbisher/legitimateinterest-credential.json"),
+                            "did:web:refurbisher-identityhub%3A7083:refurbisher", DATASPACE_ISSUER_DID_K8S, ISSUER_DID_DOCUMENT_K8S),
+
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/refurbisher/unsigned/membership_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/refurbisher/membership-credential.json"),
+                            "did:web:localhost%3A7283", DATASPACE_ISSUER_DID_LOCAL, ISSUER_DID_DOCUMENT_LOCAL),
+
+                    Arguments.of(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/refurbisher/unsigned/legitimateinterest_vc.json",
+                            new File(System.getProperty("user.dir") + "/../../deployment/assets/credentials/local/refurbisher/legitimateinterest-credential.json"),
+                            "did:web:localhost%3A7283", DATASPACE_ISSUER_DID_LOCAL, ISSUER_DID_DOCUMENT_LOCAL)
 
             );
         }

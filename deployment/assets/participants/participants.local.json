@@ -1,4 +1,6 @@
 {
   "consumer-corp": "did:web:localhost%3A7083",
-  "provider-corp": "did:web:localhost%3A7093"
+  "provider-corp": "did:web:localhost%3A7093",
+  "manufacturer-corp": "did:web:localhost%3A7183",
+  "refurbisher-corp": "did:web:localhost%3A7283"
 }

@@ -26,14 +26,6 @@ do
     ./deployment/postman/MVD.postman_collection.json > /dev/null
 done
 
-## Seed linked assets to Catalog Server
-newman run \
-  --folder "Seed Catalog Server" \
-  --env-var "HOST=http://127.0.0.1:8091" \
-  --env-var "PROVIDER_QNA_DSP_URL=http://localhost:8192" \
-  --env-var "PROVIDER_MF_DSP_URL=http://localhost:8292" \
-  ./deployment/postman/MVD.postman_collection.json > /dev/null
-
 
 ## Seed identity data to identityhubs
 API_KEY="c3VwZXItdXNlcg==.c3VwZXItc2VjcmV0LWtleQo="
@@ -138,6 +130,98 @@ curl -sL -X POST http://localhost:8091/api/management/v3/secrets -H "x-api-key: 
 curl -sL -X POST http://localhost:8191/api/management/v3/secrets -H "x-api-key: password" -H "Content-Type: application/json" -d "$SECRETS_DATA"
 curl -sL -X POST http://localhost:8291/api/management/v3/secrets -H "x-api-key: password" -H "Content-Type: application/json" -d "$SECRETS_DATA"
 
+# add participant "manufacturer"
+echo
+echo
+echo "Create manufacturer participant context in IdentityHub"
+PEM_MANUFACTURER=$(sed -E ':a;N;$!ba;s/\r{0,1}\n/\\n/g' deployment/assets/manufacturer_public.pem)
+DATA_MANUFACTURER=$(jq -n --arg pem "$PEM_MANUFACTURER" '{
+            "roles":[],
+            "serviceEndpoints":[
+              {
+                 "type": "CredentialService",
+                 "serviceEndpoint": "http://localhost:7181/api/credentials/v1/participants/ZGlkOndlYjpsb2NhbGhvc3QlM0E3MTgz",
+                 "id": "manufacturer-credentialservice-1"
+              },
+              {
+                "type": "ProtocolEndpoint",
+                "serviceEndpoint": "http://localhost:9082/api/dsp",
+                "id": "manufacturer-dsp"
+              }
+            ],
+            "active": true,
+            "participantId": "did:web:localhost%3A7183",
+            "did": "did:web:localhost%3A7183",
+            "key":{
+                "keyId": "did:web:localhost%3A7183#key-1",
+                "privateKeyAlias": "key-1",
+                "publicKeyPem":"\($pem)"
+            }
+      }')
+
+clientSecret=$(curl -s --location 'http://localhost:7182/api/identity/v1alpha/participants/' \
+--header 'Content-Type: application/json' \
+--header "x-api-key: $API_KEY" \
+--data "$DATA_MANUFACTURER" | jq -r '.clientSecret')
+
+SECRETS_DATA=$(jq -n --arg secret "$clientSecret" \
+'{
+  "@context" : {
+    "edc" : "https://w3id.org/edc/v0.0.1/ns/"
+  },
+  "@type" : "https://w3id.org/edc/v0.0.1/ns/Secret",
+  "@id" : "did:web:localhost%3A7183-sts-client-secret",
+  "https://w3id.org/edc/v0.0.1/ns/value": "\($secret)"
+}')
+
+curl -sL -X POST http://localhost:9081/api/management/v3/secrets -H "x-api-key: password" -H "Content-Type: application/json" -d "$SECRETS_DATA"
+
+# add participant "refurbisher"
+echo
+echo
+echo "Create refurbisher participant context in IdentityHub"
+PEM_REFURBISHER=$(sed -E ':a;N;$!ba;s/\r{0,1}\n/\\n/g' deployment/assets/refurbisher_public.pem)
+DATA_REFURBISHER=$(jq -n --arg pem "$PEM_REFURBISHER" '{
+            "roles":[],
+            "serviceEndpoints":[
+              {
+                 "type": "CredentialService",
+                 "serviceEndpoint": "http://localhost:7281/api/credentials/v1/participants/ZGlkOndlYjpsb2NhbGhvc3QlM0E3Mjgz",
+                 "id": "refurbisher-credentialservice-1"
+              },
+              {
+                "type": "ProtocolEndpoint",
+                "serviceEndpoint": "http://localhost:9182/api/dsp",
+                "id": "refurbisher-dsp"
+              }
+            ],
+            "active": true,
+            "participantId": "did:web:localhost%3A7283",
+            "did": "did:web:localhost%3A7283",
+            "key":{
+                "keyId": "did:web:localhost%3A7283#key-1",
+                "privateKeyAlias": "key-1",
+                "publicKeyPem":"\($pem)"
+            }
+      }')
+
+clientSecret=$(curl -s --location 'http://localhost:7282/api/identity/v1alpha/participants/' \
+--header 'Content-Type: application/json' \
+--header "x-api-key: $API_KEY" \
+--data "$DATA_REFURBISHER" | jq -r '.clientSecret')
+
+SECRETS_DATA=$(jq -n --arg secret "$clientSecret" \
+'{
+  "@context" : {
+    "edc" : "https://w3id.org/edc/v0.0.1/ns/"
+  },
+  "@type" : "https://w3id.org/edc/v0.0.1/ns/Secret",
+  "@id" : "did:web:localhost%3A7283-sts-client-secret",
+  "https://w3id.org/edc/v0.0.1/ns/value": "\($secret)"
+}')
+
+curl -sL -X POST http://localhost:9181/api/management/v3/secrets -H "x-api-key: password" -H "Content-Type: application/json" -d "$SECRETS_DATA"
+
 ###############################################
 # SEED ISSUER SERVICE
 ###############################################
@@ -179,4 +263,8 @@ newman run \
   --env-var "CONSUMER_NAME=MVD Consumer Participant" \
   --env-var "PROVIDER_ID=did:web:localhost%3A7093" \
   --env-var "PROVIDER_NAME=MVD Provider Participant" \
+  --env-var "MANUFACTURER_ID=did:web:localhost%3A7183" \
+  --env-var "MANUFACTURER_NAME=MVD Manufacturer Participant" \
+  --env-var "REFURBISHER_ID=did:web:localhost%3A7283" \
+  --env-var "REFURBISHER_NAME=MVD Refurbisher Participant" \
   ./deployment/postman/MVD.postman_collection.json

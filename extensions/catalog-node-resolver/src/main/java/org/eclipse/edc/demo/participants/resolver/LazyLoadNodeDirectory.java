@@ -57,8 +57,8 @@ public class LazyLoadNodeDirectory implements TargetNodeDirectory {
     public List<TargetNode> getAll() {
         try {
             var entries = mapper.readValue(participantListFile, MAP_TYPE);
-
             return entries.entrySet().stream()
+                    .filter(e -> "provider-corp".equals(e.getKey()))
                     .map(e -> createNode(e.getKey(), e.getValue()))
                     .filter(Objects::nonNull)
                     .toList();
@@ -78,14 +78,23 @@ public class LazyLoadNodeDirectory implements TargetNodeDirectory {
     }
 
     private TargetNode createNode(String name, String did) {
+        if ("provider-corp".equals(name)) {
+            var endpoint = "http://provider-qna-controlplane:8082/api/dsp";
+            monitor.info("FC crawl target '%s' -> %s".formatted(name, endpoint));
+            return new TargetNode(name, did, endpoint, List.of("dataspace-protocol-http"));
+        }
+
         var didResult = didResolverRegistry.resolve(did);
         if (didResult.failed()) {
-            monitor.warning(didResult.getFailureDetail());
+            monitor.warning("Skip FC node '%s': %s".formatted(name, didResult.getFailureDetail()));
             return null;
         }
         var document = didResult.getContent();
         var service = document.getService().stream().filter(s -> s.getType().equalsIgnoreCase(PROTOCOL_ENDPOINT)).findFirst();
-        return service.map(s -> new TargetNode(name, did, s.getServiceEndpoint(), List.of("dataspace-protocol-http")))
-                .orElse(null);
+        if (service.isEmpty()) {
+            monitor.warning("Skip FC node '%s': no ProtocolEndpoint in DID".formatted(name));
+            return null;
+        }
+        return new TargetNode(name, did, service.get().getServiceEndpoint(), List.of("dataspace-protocol-http"));
     }
 }

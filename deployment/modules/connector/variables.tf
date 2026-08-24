@@ -113,3 +113,9 @@ locals {
   controlplane-service-name = "${var.humanReadableName}-controlplane"
   dataplane-service-name    = "${var.humanReadableName}-dataplane"
 }
+
+variable "additional-default-scopes" {
+  type        = string
+  description = "Comma-separated extra DCP default scopes beyond MembershipCredential"
+  default     = ""
+}

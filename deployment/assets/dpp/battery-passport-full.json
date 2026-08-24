@@ -1,0 +1,41 @@
+{
+    "passportType": "BeispielBatteryDPP",
+    "version": "beispiel-0.1",
+    "hinweis": "Nur Beispiel-Daten zum Testen. Kein echtes Produkt. Enthaelt absichtlich offensichtliche Platzhalter.",
+    "batteryId": "BEISPIEL-BATTERIE-001",
+    "productName": "Beispiel-Batterie DemoPack",
+    "manufacturer": {
+      "name": "Beispiel Hersteller GmbH",
+      "country": "BEISPIEL-LAND",
+      "plantId": "BEISPIEL-WERK-1"
+    },
+    "chemistry": "BEISPIEL-CHEMIE",
+    "nominalCapacityKWh": 1,
+    "nominalVoltageV": 1,
+    "massKg": 1,
+    "status": "beispiel-status",
+    "manufacturingDate": "2000-01-01",
+    "carbonFootprint": {
+      "totalKgCO2e": 0,
+      "perKWh": 0,
+      "methodology": "beispiel-methode"
+    },
+    "materials": [
+      { "material": "beispiel-material-a", "sharePercent": 50 },
+      { "material": "beispiel-material-b", "sharePercent": 50 }
+    ],
+    "supplyChain": {
+      "cathodeSupplier": "Beispiel Zulieferer A",
+      "anodeSupplier": "Beispiel Zulieferer B",
+      "cellAssembly": "Beispiel Hersteller GmbH"
+    },
+    "recycling": {
+      "recycledContentPercent": 0,
+      "endOfLifeInstruction": "Beispiel: zurueck an BEISPIEL-SAMMELSTELLE"
+    },
+    "performance": {
+      "sohPercent": 100,
+      "cycleCount": 0,
+      "lastUpdate": "2000-01-01T00:00:00Z"
+    }
+  }

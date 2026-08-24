@@ -10,13 +10,13 @@
 			"name": "Seed",
 			"item": [
 				{
-					"name": "Create Asset 1",
+					"name": "Create Beispiel-DPP oeffentlich",
 					"request": {
 						"method": "POST",
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"asset-1\",\n    \"@type\": \"Asset\",\n    \"properties\": {\n        \"description\": \"This asset requires Membership to view and negotiate.\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"https://jsonplaceholder.typicode.com/todos\",\n        \"proxyPath\": \"true\",\n        \"proxyQueryParams\": \"true\"\n    }\n}"
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"beispiel-dpp-oeffentlich\",\n    \"@type\": \"Asset\",\n    \"properties\": {\n        \"name\": \"Beispiel Battery DPP - oeffentlich\",\n        \"description\": \"Beispiel: oeffentliche Kurzfassung des Battery DPP. Nur Membership noetig. Datei: battery-passport-public.json\",\n        \"type\": \"BeispielBatteryDPP\",\n        \"dppVariant\": \"oeffentlich\",\n        \"contenttype\": \"application/json\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"http://dpp-static/battery-passport-public.json\",\n        \"proxyPath\": \"true\",\n        \"proxyQueryParams\": \"true\"\n    }\n}"
 						},
 						"url": {
 							"raw": "{{HOST}}/api/management/v3/assets",
@@ -34,13 +34,13 @@
 					"response": []
 				},
 				{
-					"name": "Create Asset 2",
+					"name": "Create Beispiel-DPP voll",
 					"request": {
 						"method": "POST",
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"asset-2\",\n    \"@type\": \"Asset\",\n    \"properties\": {\n        \"description\": \"This asset requires Membership to view and SensitiveData credential to negotiate.\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"https://jsonplaceholder.typicode.com/todos\",\n        \"proxyPath\": \"true\",\n        \"proxyQueryParams\": \"true\"\n    }\n}"
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"beispiel-dpp-voll\",\n    \"@type\": \"Asset\",\n    \"properties\": {\n        \"name\": \"Beispiel Battery DPP - voll\",\n        \"description\": \"Beispiel: vollstaendiger Battery DPP (inkl. CO2, Materialien, Supply Chain). Katalog: LegitimateInterest; Vertrag/DSP: Membership. Datei: battery-passport-full.json\",\n        \"type\": \"BeispielBatteryDPP\",\n        \"dppVariant\": \"voll\",\n        \"contenttype\": \"application/json\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"http://dpp-static/battery-passport-full.json\",\n        \"proxyPath\": \"true\",\n        \"proxyQueryParams\": \"true\"\n    }\n}"
 						},
 						"url": {
 							"raw": "{{HOST}}/api/management/v3/assets",
@@ -82,13 +82,13 @@
 					"response": []
 				},
 				{
-					"name": "Create DataProcessor policy",
+					"name": "Create LegitimateInterest policy",
 					"request": {
 						"method": "POST",
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"PolicyDefinition\",\n    \"@id\": \"require-dataprocessor\",\n    \"policy\": {\n        \"@type\": \"Set\",\n        \"obligation\": [\n            {\n                \"action\": \"use\",\n                \"constraint\": {\n                    \"leftOperand\": \"DataAccess.level\",\n                    \"operator\": \"eq\",\n                    \"rightOperand\": \"processing\"\n                }\n            }\n        ]\n    }\n}"
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"PolicyDefinition\",\n    \"@id\": \"require-legitimateinterest\",\n    \"policy\": {\n        \"@type\": \"Set\",\n        \"permission\": [\n            {\n                \"action\": \"use\",\n                \"constraint\": {\n                    \"leftOperand\": \"LegitimateInterestCredential\",\n                    \"operator\": \"eq\",\n                    \"rightOperand\": \"active\"\n                }\n            }\n        ]\n    }\n}"
 						},
 						"url": {
 							"raw": "{{HOST}}/api/management/v3/policydefinitions",
@@ -106,13 +106,13 @@
 					"response": []
 				},
 				{
-					"name": "Create Sensitive Data Processor policy",
+					"name": "Create MarketSurveillance policy",
 					"request": {
 						"method": "POST",
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"PolicyDefinition\",\n    \"@id\": \"require-sensitive\",\n    \"policy\": {\n        \"@type\": \"Set\",\n        \"obligation\": [\n            {\n                \"action\": \"use\",\n                \"constraint\": {\n                    \"leftOperand\": \"DataAccess.level\",\n                    \"operator\": \"eq\",\n                    \"rightOperand\": \"sensitive\"\n                }\n            }\n        ]\n    }\n}"
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"PolicyDefinition\",\n    \"@id\": \"require-marketsurveillance\",\n    \"policy\": {\n        \"@type\": \"Set\",\n        \"permission\": [\n            {\n                \"action\": \"use\",\n                \"constraint\": {\n                    \"leftOperand\": \"MarketSurveillanceCredential\",\n                    \"operator\": \"eq\",\n                    \"rightOperand\": \"active\"\n                }\n            }\n        ]\n    }\n}"
 						},
 						"url": {
 							"raw": "{{HOST}}/api/management/v3/policydefinitions",
@@ -130,13 +130,13 @@
 					"response": []
 				},
 				{
-					"name": "Create \"member-and-data-cred\" definition",
+					"name": "Create membership-only definition for beispiel-dpp-oeffentlich",
 					"request": {
 						"method": "POST",
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"member-and-dataprocessor-def\",\n    \"@type\": \"ContractDefinition\",\n    \"accessPolicyId\": \"require-membership\",\n    \"contractPolicyId\": \"require-dataprocessor\",\n    \"assetsSelector\": {\n        \"@type\": \"Criterion\",\n        \"operandLeft\": \"https://w3id.org/edc/v0.0.1/ns/id\",\n        \"operator\": \"=\",\n        \"operandRight\": \"asset-1\"\n    }\n}"
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"membership-only-def\",\n    \"@type\": \"ContractDefinition\",\n    \"accessPolicyId\": \"require-membership\",\n    \"contractPolicyId\": \"require-membership\",\n    \"assetsSelector\": {\n        \"@type\": \"Criterion\",\n        \"operandLeft\": \"https://w3id.org/edc/v0.0.1/ns/id\",\n        \"operator\": \"=\",\n        \"operandRight\": \"beispiel-dpp-oeffentlich\"\n    }\n}"
 						},
 						"url": {
 							"raw": "{{HOST}}/api/management/v3/contractdefinitions",
@@ -154,13 +154,13 @@
 					"response": []
 				},
 				{
-					"name": "Create \"require sensitive\" definition",
+					"name": "Create membership-access + LI-contract definition for beispiel-dpp-voll",
 					"request": {
 						"method": "POST",
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"sensitive-only-def\",\n    \"@type\": \"ContractDefinition\",\n    \"accessPolicyId\": \"require-membership\",\n    \"contractPolicyId\": \"require-sensitive\",\n    \"assetsSelector\": {\n        \"@type\": \"Criterion\",\n        \"operandLeft\": \"https://w3id.org/edc/v0.0.1/ns/id\",\n        \"operator\": \"=\",\n        \"operandRight\": \"asset-2\"\n    }\n}"
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"membership-and-li-def\",\n    \"@type\": \"ContractDefinition\",\n    \"accessPolicyId\": \"require-membership\",\n    \"contractPolicyId\": \"require-legitimateinterest\",\n    \"assetsSelector\": {\n        \"@type\": \"Criterion\",\n        \"operandLeft\": \"https://w3id.org/edc/v0.0.1/ns/id\",\n        \"operator\": \"=\",\n        \"operandRight\": \"beispiel-dpp-voll\"\n    }\n}"
 						},
 						"url": {
 							"raw": "{{HOST}}/api/management/v3/contractdefinitions",
@@ -202,16 +202,17 @@
 			]
 		},
 		{
-			"name": "Seed Catalog Server",
+			"name": "DPP Demo Flow",
+			"description": "Provider (provider-qna) hostet die DPP-Assets. Consumer und Manufacturer sind nur Kaeufer.\nvoll: accessPolicy=Membership (Katalog), contractPolicy=LI (Negotiation; Provider braucht auch LI fuer DSP-Rueckkanal).\n1 Consumer Catalog: oeffentlich + voll\n2-3 Consumer oeffentlich OK\n4-5 Consumer voll FAIL\n6-8 Manufacturer Catalog + voll OK",
 			"item": [
 				{
-					"name": "Create linked Asset for provider-qna",
+					"name": "1 Consumer - Catalog vom Provider",
 					"request": {
 						"method": "POST",
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"linked-asset-provider-qna\",\n    \"@type\": \"CatalogAsset\",\n    \"properties\": {\n        \"description\": \"This is a linked asset that points to the catalog of the provider's Q&A department.\",\n        \"isCatalog\": \"true\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"{{PROVIDER_QNA_DSP_URL}}/api/dsp\"\n    }\n}",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"CatalogRequest\",\n    \"counterPartyAddress\": \"http://provider-qna-controlplane:8082/api/dsp\",\n    \"counterPartyId\": \"did:web:provider-identityhub%3A7083:provider\",\n    \"protocol\": \"dataspace-protocol-http\",\n    \"querySpec\": {\n        \"offset\": 0,\n        \"limit\": 50\n    }\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -219,7 +220,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{HOST}}/api/management/v3/assets",
+							"raw": "{{HOST}}/api/management/v3/catalog/request",
 							"host": [
 								"{{HOST}}"
 							],
@@ -227,20 +228,50 @@
 								"api",
 								"management",
 								"v3",
-								"assets"
+								"catalog",
+								"request"
 							]
 						}
 					},
-					"response": []
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"function walk(node, acc) {",
+									"  if (!node) return;",
+									"  if (Array.isArray(node)) { node.forEach(n => walk(n, acc)); return; }",
+									"  if (typeof node !== \"object\") return;",
+									"  const ds = node[\"dcat:dataset\"];",
+									"  if (ds) (Array.isArray(ds) ? ds : [ds]).forEach(d => acc.push(d));",
+									"  walk(node[\"dcat:catalog\"], acc);",
+									"}",
+									"if (pm.response.code >= 200 && pm.response.code < 300) {",
+									"  const datasets = [];",
+									"  walk(pm.response.json(), datasets);",
+									"  const pub = datasets.find(d => d[\"@id\"] === \"beispiel-dpp-oeffentlich\");",
+									"  const voll = datasets.find(d => d[\"@id\"] === \"beispiel-dpp-voll\");",
+									"  if (pub && pub[\"odrl:hasPolicy\"]) pm.environment.set(\"POLICY_ID_DPP_OEFFENTLICH\", pub[\"odrl:hasPolicy\"][\"@id\"]);",
+									"  if (voll && voll[\"odrl:hasPolicy\"]) pm.environment.set(\"POLICY_ID_DPP_VOLL\", voll[\"odrl:hasPolicy\"][\"@id\"]);",
+									"}",
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"pm.test('Policy oeffentlich gesetzt', () => pm.expect(pm.environment.get('POLICY_ID_DPP_OEFFENTLICH')).to.be.ok);",
+									"pm.test('Policy voll gesetzt', () => pm.expect(pm.environment.get('POLICY_ID_DPP_VOLL')).to.be.ok);"
+								]
+							}
+						}
+					]
 				},
 				{
-					"name": "Create linked Asset for provider-manufacturing",
+					"name": "2 Consumer - Negotiate DPP oeffentlich (soll OK)",
 					"request": {
 						"method": "POST",
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"linked-asset-provider-manufacturing\",\n    \"@type\": \"CatalogAsset\",\n    \"properties\": {\n        \"description\": \"This is a linked asset that points to the catalog of the provider's Manufacturing department.\",\n        \"isCatalog\": \"true\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"{{PROVIDER_MF_DSP_URL}}/api/dsp\"\n    }\n}",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"ContractRequest\",\n    \"counterPartyAddress\": \"http://provider-qna-controlplane:8082/api/dsp\",\n    \"counterPartyId\": \"did:web:provider-identityhub%3A7083:provider\",\n    \"protocol\": \"dataspace-protocol-http\",\n    \"policy\": {\n        \"@type\": \"Offer\",\n        \"@id\": \"{{POLICY_ID_DPP_OEFFENTLICH}}\",\n        \"assigner\": \"did:web:provider-identityhub%3A7083:provider\",\n        \"permission\": {\n            \"action\": \"use\",\n            \"constraint\": {\n                \"leftOperand\": \"MembershipCredential\",\n                \"operator\": \"eq\",\n                \"rightOperand\": \"active\"\n            }\n        },\n        \"prohibition\": [],\n        \"obligation\": [],\n        \"target\": \"beispiel-dpp-oeffentlich\"\n    },\n    \"callbackAddresses\": []\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -248,9 +279,374 @@
 							}
 						},
 						"url": {
-							"raw": "{{HOST}}/api/management/v3/assets",
+							"raw": "{{HOST}}/api/management/v3/contractnegotiations",
 							"host": [
 								"{{HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"contractnegotiations"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if(!pm.environment.get(\"POLICY_ID_DPP_OEFFENTLICH\")) throw new Error(\"Zuerst Schritt 1\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code >= 200 && pm.response.code < 300) {",
+									"  pm.environment.set(\"CONTRACT_NEGOTIATION_ID\", pm.response.json()[\"@id\"]);",
+									"}",
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "3 Consumer - Status oeffentlich (wiederholen bis FINALIZED)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"QuerySpec\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{HOST}}/api/management/v3/contractnegotiations/request",
+							"host": [
+								"{{HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"contractnegotiations",
+								"request"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"const id = pm.environment.get(\"CONTRACT_NEGOTIATION_ID\");",
+									"const n = pm.response.json().find(el => el[\"@id\"] === id);",
+									"pm.test('Negotiation gefunden', () => pm.expect(n).to.be.ok);",
+									"if (n) {",
+									"  console.log(\"state=\" + n.state + \" error=\" + (n.errorDetail || \"\"));",
+									"  if (n.contractAgreementId) pm.environment.set(\"CONTRACT_AGREEMENT_ID\", n.contractAgreementId);",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "4 Consumer - Negotiate DPP voll (soll spaeter FAIL)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"ContractRequest\",\n    \"counterPartyAddress\": \"http://provider-qna-controlplane:8082/api/dsp\",\n    \"counterPartyId\": \"did:web:provider-identityhub%3A7083:provider\",\n    \"protocol\": \"dataspace-protocol-http\",\n    \"policy\": {\n        \"@type\": \"Offer\",\n        \"@id\": \"{{POLICY_ID_DPP_VOLL}}\",\n        \"assigner\": \"did:web:provider-identityhub%3A7083:provider\",\n        \"permission\": {\n            \"action\": \"use\",\n            \"constraint\": {\n                \"leftOperand\": \"LegitimateInterestCredential\",\n                \"operator\": \"eq\",\n                \"rightOperand\": \"active\"\n            }\n        },\n        \"prohibition\": [],\n        \"obligation\": [],\n        \"target\": \"beispiel-dpp-voll\"\n    },\n    \"callbackAddresses\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{HOST}}/api/management/v3/contractnegotiations",
+							"host": [
+								"{{HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"contractnegotiations"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if(!pm.environment.get(\"POLICY_ID_DPP_VOLL\")) throw new Error(\"Zuerst Schritt 1\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code >= 200 && pm.response.code < 300) {",
+									"  pm.environment.set(\"CONTRACT_NEGOTIATION_ID\", pm.response.json()[\"@id\"]);",
+									"}",
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "5 Consumer - Status voll (erwarte TERMINATED)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"QuerySpec\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{HOST}}/api/management/v3/contractnegotiations/request",
+							"host": [
+								"{{HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"contractnegotiations",
+								"request"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"const id = pm.environment.get(\"CONTRACT_NEGOTIATION_ID\");",
+									"const n = pm.response.json().find(el => el[\"@id\"] === id);",
+									"console.log(n);",
+									"pm.test('Consumer voll: TERMINATED', function() {",
+									"  pm.expect(n).to.be.ok;",
+									"  pm.expect(n.state).to.eql(\"TERMINATED\");",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "6 Manufacturer - Catalog vom Provider",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"CatalogRequest\",\n    \"counterPartyAddress\": \"http://provider-qna-controlplane:8082/api/dsp\",\n    \"counterPartyId\": \"did:web:provider-identityhub%3A7083:provider\",\n    \"protocol\": \"dataspace-protocol-http\",\n    \"querySpec\": {\n        \"offset\": 0,\n        \"limit\": 50\n    }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{MANUFACTURER_HOST}}/api/management/v3/catalog/request",
+							"host": [
+								"{{MANUFACTURER_HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"catalog",
+								"request"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"function walk(node, acc) {",
+									"  if (!node) return;",
+									"  if (Array.isArray(node)) { node.forEach(n => walk(n, acc)); return; }",
+									"  if (typeof node !== \"object\") return;",
+									"  const ds = node[\"dcat:dataset\"];",
+									"  if (ds) (Array.isArray(ds) ? ds : [ds]).forEach(d => acc.push(d));",
+									"  walk(node[\"dcat:catalog\"], acc);",
+									"}",
+									"if (pm.response.code >= 200 && pm.response.code < 300) {",
+									"  const datasets = [];",
+									"  walk(pm.response.json(), datasets);",
+									"  const pub = datasets.find(d => d[\"@id\"] === \"beispiel-dpp-oeffentlich\");",
+									"  const voll = datasets.find(d => d[\"@id\"] === \"beispiel-dpp-voll\");",
+									"  if (pub && pub[\"odrl:hasPolicy\"]) pm.environment.set(\"POLICY_ID_DPP_OEFFENTLICH\", pub[\"odrl:hasPolicy\"][\"@id\"]);",
+									"  if (voll && voll[\"odrl:hasPolicy\"]) pm.environment.set(\"POLICY_ID_DPP_VOLL\", voll[\"odrl:hasPolicy\"][\"@id\"]);",
+									"}",
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"pm.test('Policy oeffentlich gesetzt', () => pm.expect(pm.environment.get('POLICY_ID_DPP_OEFFENTLICH')).to.be.ok);",
+									"pm.test('Policy voll gesetzt', () => pm.expect(pm.environment.get('POLICY_ID_DPP_VOLL')).to.be.ok);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "7 Manufacturer - Negotiate DPP voll (soll OK)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"ContractRequest\",\n    \"counterPartyAddress\": \"http://provider-qna-controlplane:8082/api/dsp\",\n    \"counterPartyId\": \"did:web:provider-identityhub%3A7083:provider\",\n    \"protocol\": \"dataspace-protocol-http\",\n    \"policy\": {\n        \"@type\": \"Offer\",\n        \"@id\": \"{{POLICY_ID_DPP_VOLL}}\",\n        \"assigner\": \"did:web:provider-identityhub%3A7083:provider\",\n        \"permission\": {\n            \"action\": \"use\",\n            \"constraint\": {\n                \"leftOperand\": \"LegitimateInterestCredential\",\n                \"operator\": \"eq\",\n                \"rightOperand\": \"active\"\n            }\n        },\n        \"prohibition\": [],\n        \"obligation\": [],\n        \"target\": \"beispiel-dpp-voll\"\n    },\n    \"callbackAddresses\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{MANUFACTURER_HOST}}/api/management/v3/contractnegotiations",
+							"host": [
+								"{{MANUFACTURER_HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"contractnegotiations"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if(!pm.environment.get(\"POLICY_ID_DPP_VOLL\")) throw new Error(\"Zuerst Schritt 6\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code >= 200 && pm.response.code < 300) {",
+									"  pm.environment.set(\"CONTRACT_NEGOTIATION_ID\", pm.response.json()[\"@id\"]);",
+									"}",
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "8 Manufacturer - Status voll (wiederholen bis FINALIZED)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"QuerySpec\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{MANUFACTURER_HOST}}/api/management/v3/contractnegotiations/request",
+							"host": [
+								"{{MANUFACTURER_HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"contractnegotiations",
+								"request"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"const id = pm.environment.get(\"CONTRACT_NEGOTIATION_ID\");",
+									"const n = pm.response.json().find(el => el[\"@id\"] === id);",
+									"pm.test('Negotiation gefunden', () => pm.expect(n).to.be.ok);",
+									"if (n) {",
+									"  console.log(\"state=\" + n.state + \" error=\" + (n.errorDetail || \"\"));",
+									"  if (n.contractAgreementId) {",
+									"    pm.environment.set(\"CONTRACT_AGREEMENT_ID\", n.contractAgreementId);",
+									"    pm.environment.set(\"ASSET_ID\", \"beispiel-dpp-voll\");",
+									"  }",
+									"}",
+									"const id2 = pm.environment.get(\"CONTRACT_NEGOTIATION_ID\");",
+									"const n2 = pm.response.json().find(el => el[\"@id\"] === id2);",
+									"if (n2) pm.test('Manufacturer voll nicht TERMINATED', () => pm.expect(n2.state).to.not.eql('TERMINATED'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "9 Refurbisher - Update DPP voll (Asset bleibt, Daten neu)",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"beispiel-dpp-voll\",\n    \"@type\": \"Asset\",\n    \"properties\": {\n        \"name\": \"Beispiel Battery DPP - voll (refurbished)\",\n        \"description\": \"DPP nach Refurbishment aktualisiert. Version 0.2. Neue Performance/SoH-Werte.\",\n        \"type\": \"BeispielBatteryDPP\",\n        \"dppVariant\": \"voll\",\n        \"dppVersion\": \"0.2-refurbished\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"http://dpp-static/battery-passport-full-refurbished.json\",\n        \"proxyPath\": \"true\",\n        \"proxyQueryParams\": \"true\"\n    }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{PROVIDER_QNA_HOST}}/api/management/v3/assets",
+							"host": [
+								"{{PROVIDER_QNA_HOST}}"
 							],
 							"path": [
 								"api",
@@ -260,101 +656,53 @@
 							]
 						}
 					},
-					"response": []
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 2xx (Asset updated)', () => pm.expect(pm.response.code).to.be.within(200,299));"
+								]
+							}
+						}
+					]
 				},
 				{
-					"name": "Create normal asset for CatalogServer",
+					"name": "10 Verify - Get Asset nach Update",
 					"request": {
-						"method": "POST",
+						"method": "GET",
 						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"normal-asset-1\",\n    \"@type\": \"Asset\",\n    \"properties\": {\n        \"description\": \"This is a conventional asset, not a CatalogAsset.\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"https://jsonplaceholder.typicode.com/todos\",\n        \"proxyPath\": \"true\",\n        \"proxyQueryParams\": \"true\"\n    }\n}"
-						},
 						"url": {
-							"raw": "{{HOST}}/api/management/v3/assets",
+							"raw": "{{PROVIDER_QNA_HOST}}/api/management/v3/assets/beispiel-dpp-voll",
 							"host": [
-								"{{HOST}}"
+								"{{PROVIDER_QNA_HOST}}"
 							],
 							"path": [
 								"api",
 								"management",
 								"v3",
-								"assets"
+								"assets",
+								"beispiel-dpp-voll"
 							]
 						}
 					},
-					"response": []
-				},
-				{
-					"name": "Create Membership Policy",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"PolicyDefinition\",\n    \"@id\": \"require-membership\",\n    \"policy\": {\n        \"@type\": \"Set\",\n        \"permission\": [\n            {\n                \"action\": \"use\",\n                \"constraint\": {\n                    \"leftOperand\": \"MembershipCredential\",\n                    \"operator\": \"eq\",\n                    \"rightOperand\": \"active\"\n                }\n            }\n        ]\n    }\n}"
-						},
-						"url": {
-							"raw": "{{HOST}}/api/management/v3/policydefinitions",
-							"host": [
-								"{{HOST}}"
-							],
-							"path": [
-								"api",
-								"management",
-								"v3",
-								"policydefinitions"
-							]
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"const body = pm.response.json();",
+									"pm.test('Version refurbished', () => pm.expect(JSON.stringify(body)).to.contain('refurbished'));",
+									"pm.test('baseUrl zeigt auf refurbished', () => pm.expect(JSON.stringify(body)).to.contain('refurbished'));"
+								]
+							}
 						}
-					},
-					"response": []
-				},
-				{
-					"name": "Create \"require membership\" definition",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"membership-required-def\",\n    \"@type\": \"ContractDefinition\",\n    \"accessPolicyId\": \"require-membership\",\n    \"contractPolicyId\": \"require-membership\",\n    \"assetsSelector\": {\n        \"@type\": \"Criterion\",\n        \"operandLeft\": \"https://w3id.org/edc/v0.0.1/ns/id\",\n        \"operator\": \"in\",\n        \"operandRight\": [\n            \"linked-asset-provider-qna\",\n            \"linked-asset-provider-manufacturing\",\n            \"normal-asset-1\"\n        ]\n    }\n}"
-						},
-						"url": {
-							"raw": "{{HOST}}/api/management/v3/contractdefinitions",
-							"host": [
-								"{{HOST}}"
-							],
-							"path": [
-								"api",
-								"management",
-								"v3",
-								"contractdefinitions"
-							]
-						}
-					},
-					"response": []
-				}
-			],
-			"event": [
-				{
-					"listen": "prerequest",
-					"script": {
-						"type": "text/javascript",
-						"exec": [
-							""
-						]
-					}
-				},
-				{
-					"listen": "test",
-					"script": {
-						"type": "text/javascript",
-						"exec": [
-							"pm.test(\"Status is OK or conflict\", function() {",
-							"  pm.expect(pm.response.code).to.be.oneOf([200, 204, 409])",
-							"})"
-						]
-					}
+					]
 				}
 			]
 		},
@@ -446,21 +794,35 @@
 							"listen": "test",
 							"script": {
 								"exec": [
-									"// get the policy id of \"asset-1\" and save it as an environment variable",
-									"if(pm.response.code < 300 && pm.response.code >= 200){",
-									"    if(pm.response.json().length > 0){",
-									"        const dcat_datasets = pm.response.json()[0][\"dcat:catalog\"][1][\"dcat:dataset\"]",
-									"        const asset_1 = dcat_datasets.find((asset) => asset[\"@id\"] == \"asset-1\")",
-									"        pm.environment.set(\"POLICY_ID_ASSET_1\", asset_1[\"odrl:hasPolicy\"][\"@id\"]);",
+									"// Find beispiel-dpp-oeffentlich anywhere in the federated catalog response",
+									"function walk(node, parentService, acc) {",
+									"    if (!node) return;",
+									"    if (Array.isArray(node)) { node.forEach(n => walk(n, parentService, acc)); return; }",
+									"    if (typeof node !== 'object') return;",
+									"    const service = node['dcat:service'] || parentService;",
+									"    const ds = node['dcat:dataset'];",
+									"    if (ds) {",
+									"        (Array.isArray(ds) ? ds : [ds]).forEach(d => acc.push({ dataset: d, service: service }));",
+									"    }",
+									"    walk(node['dcat:catalog'], service, acc);",
+									"}",
+									"",
+									"if (pm.response.code < 300 && pm.response.code >= 200) {",
+									"    const found = [];",
+									"    walk(pm.response.json(), null, found);",
+									"    const hit = found.find(x => x.dataset && x.dataset['@id'] === 'beispiel-dpp-oeffentlich');",
+									"    if (hit && hit.dataset['odrl:hasPolicy']) {",
+									"        pm.environment.set('POLICY_ID_DPP_OEFFENTLICH', hit.dataset['odrl:hasPolicy']['@id']);",
+									"        // Do NOT overwrite PROVIDER_DSP_URL here – set it manually to provider-qna",
 									"    }",
 									"}",
 									"",
-									"pm.test(\"Status code is >=200 and <300\", function () {",
-									"    pm.expect(pm.response.code < 300 && pm.response.code >= 200).to.be.true",
+									"pm.test('Status code is >=200 and <300', function () {",
+									"    pm.expect(pm.response.code < 300 && pm.response.code >= 200).to.be.true;",
 									"});",
-									"pm.test(\"Policy id for asset 1 is set\", function(){",
-									"    pm.expect(pm.environment.get(\"POLICY_ID_ASSET_1\")).not.to.be.undefined",
-									"})"
+									"pm.test('Policy id for beispiel-dpp-oeffentlich is set', function(){",
+									"    pm.expect(pm.environment.get('POLICY_ID_DPP_OEFFENTLICH')).not.to.be.undefined;",
+									"});"
 								],
 								"type": "text/javascript",
 								"packages": {}
@@ -512,8 +874,8 @@
 							"listen": "prerequest",
 							"script": {
 								"exec": [
-									"if(!pm.environment.has(\"POLICY_ID_ASSET_1\")){",
-									"    throw new Error('Policy-ID of Asset-1 is not yet available, please execute request \"Get Cached Catalog\" first!');",
+									"if(!pm.environment.has(\"POLICY_ID_DPP_OEFFENTLICH\")){",
+									"    throw new Error('Policy-ID of beispiel-dpp-oeffentlich is not yet available, please execute request \"Get Cached Catalogs\" first!');",
 									"}"
 								],
 								"type": "text/javascript",
@@ -543,7 +905,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"ContractRequest\",\n    \"counterPartyAddress\": \"{{PROVIDER_DSP_URL}}/api/dsp\",\n    \"counterPartyId\": \"{{PROVIDER_ID}}\",\n    \"protocol\": \"dataspace-protocol-http\",\n    \"policy\": {\n        \"@type\": \"Offer\",\n        \"@id\": \"{{POLICY_ID_ASSET_1}}\",\n        \"assigner\": \"{{PROVIDER_ID}}\",\n        \"permission\": [],\n        \"prohibition\": [],\n        \"obligation\": {\n            \"action\": \"use\",\n            \"constraint\": {\n                \"leftOperand\": \"DataAccess.level\",\n                \"operator\": \"eq\",\n                \"rightOperand\": \"processing\"\n            }\n        },\n        \"target\": \"asset-1\"\n    },\n    \"callbackAddresses\": []\n}",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"ContractRequest\",\n    \"counterPartyAddress\": \"http://provider-qna-controlplane:8082/api/dsp\",\n    \"counterPartyId\": \"did:web:provider-identityhub%3A7083:provider\",\n    \"protocol\": \"dataspace-protocol-http\",\n    \"policy\": {\n        \"@type\": \"Offer\",\n        \"@id\": \"{{POLICY_ID_DPP_OEFFENTLICH}}\",\n        \"assigner\": \"did:web:provider-identityhub%3A7083:provider\",\n        \"permission\": {\n            \"action\": \"use\",\n            \"constraint\": {\n                \"leftOperand\": \"MembershipCredential\",\n                \"operator\": \"eq\",\n                \"rightOperand\": \"active\"\n            }\n        },\n        \"prohibition\": [],\n        \"obligation\": [],\n        \"target\": \"beispiel-dpp-oeffentlich\"\n    },\n    \"callbackAddresses\": []\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -630,6 +992,9 @@
 								"exec": [
 									"if(!pm.environment.has(\"CONTRACT_AGREEMENT_ID\")){",
 									"    throw new Error('Contract Agreement ID is not yet available, please execute requests \"Initiate Negotiation and Get Contract Negotiation\" first!');",
+									"}",
+									"if(!pm.environment.get(\"ASSET_ID\")){",
+									"    pm.environment.set(\"ASSET_ID\", \"beispiel-dpp-oeffentlich\");",
 									"}"
 								],
 								"type": "text/javascript",
@@ -655,7 +1020,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"assetId\": \"asset-1\",\n    \"counterPartyAddress\":  \"{{PROVIDER_DSP_URL}}/api/dsp\",\n    \"connectorId\": \"{{PROVIDER_ID}}\",\n    \"contractId\": \"{{CONTRACT_AGREEMENT_ID}}\",\n    \"dataDestination\": {\n        \"type\": \"HttpProxy\"\n    },\n    \"protocol\": \"dataspace-protocol-http\",\n    \"transferType\": \"HttpData-PULL\"\n}",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"assetId\": \"{{ASSET_ID}}\",\n    \"counterPartyAddress\": \"http://provider-qna-controlplane:8082/api/dsp\",\n    \"connectorId\": \"did:web:provider-identityhub%3A7083:provider\",\n    \"contractId\": \"{{CONTRACT_AGREEMENT_ID}}\",\n    \"dataDestination\": {\n        \"type\": \"HttpProxy\"\n    },\n    \"protocol\": \"dataspace-protocol-http\",\n    \"transferType\": \"HttpData-PULL\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -729,7 +1094,7 @@
 							"listen": "test",
 							"script": {
 								"exec": [
-									"// get the transfer process id of \"asset-1\" and save it as an environment variable if the response body is not empty",
+									"// get the transfer process id of \"beispiel-dpp-oeffentlich\" and save it as an environment variable if the response body is not empty",
 									"if(pm.response.code < 300 && pm.response.code >= 200 && pm.response.json().length > 0){",
 									"  const transferProcessId = pm.response.json()[0][\"transferProcessId\"];",
 									"  pm.environment.set(\"TRANSFER_PROCESS_ID\", transferProcessId);",
@@ -5808,6 +6173,68 @@
 							"response": []
 						},
 						{
+							"name": "Create manufacturer participant",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"did\": \"{{MANUFACTURER_ID}}\",\n    \"holderId\": \"{{MANUFACTURER_ID}}\",\n    \"name\": \"{{MANUFACTURER_NAME}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{ISSUER_ADMIN_URL}}/api/admin/v1alpha/participants/{{ISSUER_CONTEXT_ID}}/holders",
+									"host": [
+										"{{ISSUER_ADMIN_URL}}"
+									],
+									"path": [
+										"api",
+										"admin",
+										"v1alpha",
+										"participants",
+										"{{ISSUER_CONTEXT_ID}}",
+										"holders"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create refurbisher participant",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"did\": \"{{REFURBISHER_ID}}\",\n    \"holderId\": \"{{REFURBISHER_ID}}\",\n    \"name\": \"{{REFURBISHER_NAME}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{ISSUER_ADMIN_URL}}/api/admin/v1alpha/participants/{{ISSUER_CONTEXT_ID}}/holders",
+									"host": [
+										"{{ISSUER_ADMIN_URL}}"
+									],
+									"path": [
+										"api",
+										"admin",
+										"v1alpha",
+										"participants",
+										"{{ISSUER_CONTEXT_ID}}",
+										"holders"
+									]
+								}
+							},
+							"response": []
+						},
+						{
 							"name": "Create attestation definitions",
 							"request": {
 								"method": "POST",
@@ -5961,6 +6388,68 @@
 									]
 								},
 								"description": "Generated from cURL: curl -sL -X POST 'http://localhost:10013/api/admin/v1alpha/holders' \\\n-H 'Content-Type: application/json' \\\n-d '{ \"did\": \"did:web:localhost%3A7093\", \"participantId\": \"did:web:localhost%3A7093\", \"name\": \"Provider Participant\"}'"
+							},
+							"response": []
+						},
+						{
+							"name": "Create manufacturer participant",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"did\": \"{{MANUFACTURER_ID}}\",\n    \"holderId\": \"{{MANUFACTURER_ID}}\",\n    \"name\": \"{{MANUFACTURER_NAME}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{ISSUER_ADMIN_URL}}/api/admin/v1alpha/participants/{{ISSUER_CONTEXT_ID}}/holders",
+									"host": [
+										"{{ISSUER_ADMIN_URL}}"
+									],
+									"path": [
+										"api",
+										"admin",
+										"v1alpha",
+										"participants",
+										"{{ISSUER_CONTEXT_ID}}",
+										"holders"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create refurbisher participant",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"did\": \"{{REFURBISHER_ID}}\",\n    \"holderId\": \"{{REFURBISHER_ID}}\",\n    \"name\": \"{{REFURBISHER_NAME}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{ISSUER_ADMIN_URL}}/api/admin/v1alpha/participants/{{ISSUER_CONTEXT_ID}}/holders",
+									"host": [
+										"{{ISSUER_ADMIN_URL}}"
+									],
+									"path": [
+										"api",
+										"admin",
+										"v1alpha",
+										"participants",
+										"{{ISSUER_CONTEXT_ID}}",
+										"holders"
+									]
+								}
 							},
 							"response": []
 						},
@@ -6143,7 +6632,7 @@
 	"variable": [
 		{
 			"key": "HOST",
-			"value": "http://localhost:8081",
+			"value": "http://127.0.0.1/consumer/cp",
 			"type": "string"
 		},
 		{
@@ -6153,7 +6642,27 @@
 		},
 		{
 			"key": "PROVIDER_ID",
-			"value": "did:web:localhost%3A7093",
+			"value": "did:web:provider-identityhub%3A7083:provider",
+			"type": "string"
+		},
+		{
+			"key": "MANUFACTURER_ID",
+			"value": "did:web:localhost%3A7183",
+			"type": "string"
+		},
+		{
+			"key": "MANUFACTURER_NAME",
+			"value": "MVD Manufacturer Participant",
+			"type": "string"
+		},
+		{
+			"key": "REFURBISHER_ID",
+			"value": "did:web:localhost%3A7283",
+			"type": "string"
+		},
+		{
+			"key": "REFURBISHER_NAME",
+			"value": "MVD Refurbisher Participant",
 			"type": "string"
 		},
 		{
@@ -6212,6 +6721,16 @@
 		{
 			"key": "PARTICIPANT_ID_BASE64",
 			"value": "ZGlkOndlYjpsb2NhbGhvc3QlM0E3MDgz",
+			"type": "string"
+		},
+		{
+			"key": "MANUFACTURER_HOST",
+			"value": "http://127.0.0.1/manufacturer/cp",
+			"type": "string"
+		},
+		{
+			"key": "PROVIDER_DSP_URL",
+			"value": "http://provider-qna-controlplane:8082",
 			"type": "string"
 		}
 	]
