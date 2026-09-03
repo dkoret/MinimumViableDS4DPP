@@ -21,6 +21,7 @@ plugins {
 dependencies {
     runtimeOnly(libs.edc.bom.dataplane)
     runtimeOnly(libs.edc.dataplane.v2)
+    runtimeOnly(libs.tx.dataplane.proxy.http)
 
     if (project.properties.getOrDefault("persistence", "false") == "true") {
         runtimeOnly(libs.edc.vault.hashicorp)

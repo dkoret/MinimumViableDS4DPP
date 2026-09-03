@@ -40,7 +40,31 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"beispiel-dpp-voll\",\n    \"@type\": \"Asset\",\n    \"properties\": {\n        \"name\": \"Beispiel Battery DPP - voll\",\n        \"description\": \"Beispiel: vollstaendiger Battery DPP (inkl. CO2, Materialien, Supply Chain). Katalog: LegitimateInterest; Vertrag/DSP: Membership. Datei: battery-passport-full.json\",\n        \"type\": \"BeispielBatteryDPP\",\n        \"dppVariant\": \"voll\",\n        \"contenttype\": \"application/json\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"http://dpp-static/battery-passport-full.json\",\n        \"proxyPath\": \"true\",\n        \"proxyQueryParams\": \"true\"\n    }\n}"
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"beispiel-dpp-voll\",\n    \"@type\": \"Asset\",\n    \"properties\": {\n        \"name\": \"Beispiel Battery DPP - voll\",\n        \"description\": \"Beispiel: vollstaendiger Battery DPP (inkl. CO2, Materialien, Supply Chain). Katalog: LegitimateInterest; Vertrag/DSP: Membership. Datei: battery-passport-full.json\",\n        \"type\": \"BeispielBatteryDPP\",\n        \"dppVariant\": \"voll\",\n        \"contenttype\": \"application/json\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"http://dpp-store/battery-passport-full.json\",\n        \"proxyPath\": \"true\",\n        \"proxyQueryParams\": \"true\",\n        \"proxyMethod\": \"true\",\n        \"proxyBody\": \"true\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{HOST}}/api/management/v3/assets",
+							"host": [
+								"{{HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"assets"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Beispiel-DPP voll",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"beispiel-dpp-voll\",\n    \"@type\": \"Asset\",\n    \"properties\": {\n        \"name\": \"Beispiel Battery DPP - voll\",\n        \"description\": \"Beispiel: vollstaendiger Battery DPP (inkl. CO2, Materialien, Supply Chain). Katalog: LegitimateInterest; Vertrag/DSP: Membership. Datei: battery-passport-full.json\",\n        \"type\": \"BeispielBatteryDPP\",\n        \"dppVariant\": \"voll\",\n        \"contenttype\": \"application/json\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"http://dpp-store/battery-passport-full.json\",\n        \"proxyPath\": \"true\",\n        \"proxyQueryParams\": \"true\",\n        \"proxyMethod\": \"true\",\n        \"proxyBody\": \"true\"\n    }\n}"
 						},
 						"url": {
 							"raw": "{{HOST}}/api/management/v3/assets",
@@ -203,7 +227,7 @@
 		},
 		{
 			"name": "DPP Demo Flow",
-			"description": "Provider (provider-qna) hostet die DPP-Assets. Consumer und Manufacturer sind nur Kaeufer.\nvoll: accessPolicy=Membership (Katalog), contractPolicy=LI (Negotiation; Provider braucht auch LI fuer DSP-Rueckkanal).\n1 Consumer Catalog: oeffentlich + voll\n2-3 Consumer oeffentlich OK\n4-5 Consumer voll FAIL\n6-8 Manufacturer Catalog + voll OK",
+			"description": "Provider hostet die DPP-Assets. Consumer/Manufacturer/Refurbisher sind Teilnehmer.\n1-5 Consumer: oeffentlich OK, voll FAIL\n6-8 Manufacturer: voll OK\n9-15 Refurbisher schreibt DPP per PUT durch die Dataplane\n16-19 Manufacturer liest und sieht refurbished",
 			"item": [
 				{
 					"name": "1 Consumer - Catalog vom Provider",
@@ -630,30 +654,31 @@
 					]
 				},
 				{
-					"name": "9 Refurbisher - Update DPP voll (Asset bleibt, Daten neu)",
+					"name": "9 Refurbisher - Catalog vom Provider",
 					"request": {
-						"method": "PUT",
+						"method": "POST",
 						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@id\": \"beispiel-dpp-voll\",\n    \"@type\": \"Asset\",\n    \"properties\": {\n        \"name\": \"Beispiel Battery DPP - voll (refurbished)\",\n        \"description\": \"DPP nach Refurbishment aktualisiert. Version 0.2. Neue Performance/SoH-Werte.\",\n        \"type\": \"BeispielBatteryDPP\",\n        \"dppVariant\": \"voll\",\n        \"dppVersion\": \"0.2-refurbished\"\n    },\n    \"dataAddress\": {\n        \"@type\": \"DataAddress\",\n        \"type\": \"HttpData\",\n        \"baseUrl\": \"http://dpp-static/battery-passport-full-refurbished.json\",\n        \"proxyPath\": \"true\",\n        \"proxyQueryParams\": \"true\"\n    }\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
 						"url": {
-							"raw": "{{PROVIDER_QNA_HOST}}/api/management/v3/assets",
+							"raw": "{{REFURBISHER_HOST}}/api/management/v3/catalog/request",
 							"host": [
-								"{{PROVIDER_QNA_HOST}}"
+								"{{REFURBISHER_HOST}}"
 							],
 							"path": [
 								"api",
 								"management",
 								"v3",
-								"assets"
+								"catalog",
+								"request"
 							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"CatalogRequest\",\n    \"counterPartyAddress\": \"http://provider-qna-controlplane:8082/api/dsp\",\n    \"counterPartyId\": \"did:web:provider-identityhub%3A7083:provider\",\n    \"protocol\": \"dataspace-protocol-http\",\n    \"querySpec\": {\n        \"offset\": 0,\n        \"limit\": 50\n    }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						}
 					},
 					"response": [],
@@ -663,29 +688,105 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('HTTP 2xx (Asset updated)', () => pm.expect(pm.response.code).to.be.within(200,299));"
+									"function walk(node, acc) {",
+									"  if (!node) return;",
+									"  if (Array.isArray(node)) { node.forEach(n => walk(n, acc)); return; }",
+									"  if (typeof node !== \"object\") return;",
+									"  const ds = node[\"dcat:dataset\"];",
+									"  if (ds) (Array.isArray(ds) ? ds : [ds]).forEach(d => acc.push(d));",
+									"  walk(node[\"dcat:catalog\"], acc);",
+									"}",
+									"if (pm.response.code >= 200 && pm.response.code < 300) {",
+									"  const datasets = [];",
+									"  walk(pm.response.json(), datasets);",
+									"  const voll = datasets.find(d => d[\"@id\"] === \"beispiel-dpp-voll\");",
+									"  if (voll && voll[\"odrl:hasPolicy\"]) pm.environment.set(\"POLICY_ID_DPP_VOLL\", voll[\"odrl:hasPolicy\"][\"@id\"]);",
+									"}",
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"pm.test('Policy voll gesetzt', () => pm.expect(pm.environment.get('POLICY_ID_DPP_VOLL')).to.be.ok);"
 								]
 							}
 						}
 					]
 				},
 				{
-					"name": "10 Verify - Get Asset nach Update",
+					"name": "10 Refurbisher - Negotiate DPP voll",
 					"request": {
-						"method": "GET",
+						"method": "POST",
 						"header": [],
 						"url": {
-							"raw": "{{PROVIDER_QNA_HOST}}/api/management/v3/assets/beispiel-dpp-voll",
+							"raw": "{{REFURBISHER_HOST}}/api/management/v3/contractnegotiations",
 							"host": [
-								"{{PROVIDER_QNA_HOST}}"
+								"{{REFURBISHER_HOST}}"
 							],
 							"path": [
 								"api",
 								"management",
 								"v3",
-								"assets",
-								"beispiel-dpp-voll"
+								"contractnegotiations"
 							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"ContractRequest\",\n    \"counterPartyAddress\": \"http://provider-qna-controlplane:8082/api/dsp\",\n    \"counterPartyId\": \"did:web:provider-identityhub%3A7083:provider\",\n    \"protocol\": \"dataspace-protocol-http\",\n    \"policy\": {\n        \"@type\": \"Offer\",\n        \"@id\": \"{{POLICY_ID_DPP_VOLL}}\",\n        \"assigner\": \"did:web:provider-identityhub%3A7083:provider\",\n        \"permission\": {\n            \"action\": \"use\",\n            \"constraint\": {\n                \"leftOperand\": \"LegitimateInterestCredential\",\n                \"operator\": \"eq\",\n                \"rightOperand\": \"active\"\n            }\n        },\n        \"prohibition\": [],\n        \"obligation\": [],\n        \"target\": \"beispiel-dpp-voll\"\n    },\n    \"callbackAddresses\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if(!pm.environment.get(\"POLICY_ID_DPP_VOLL\")) throw new Error(\"Zuerst Schritt 9\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code >= 200 && pm.response.code < 300) {",
+									"  pm.environment.set(\"REFURB_NEGOTIATION_ID\", pm.response.json()[\"@id\"]);",
+									"}",
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "11 Refurbisher - Status voll (wiederholen bis FINALIZED)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{REFURBISHER_HOST}}/api/management/v3/contractnegotiations/request",
+							"host": [
+								"{{REFURBISHER_HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"contractnegotiations",
+								"request"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"QuerySpec\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						}
 					},
 					"response": [],
@@ -696,9 +797,442 @@
 								"type": "text/javascript",
 								"exec": [
 									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"const id = pm.environment.get(\"REFURB_NEGOTIATION_ID\");",
+									"const n = pm.response.json().find(el => el[\"@id\"] === id);",
+									"pm.test('Negotiation gefunden', () => pm.expect(n).to.be.ok);",
+									"if (n) {",
+									"  console.log(\"state=\" + n.state + \" error=\" + (n.errorDetail || \"\"));",
+									"  if (n.contractAgreementId) pm.environment.set(\"REFURB_CONTRACT_AGREEMENT_ID\", n.contractAgreementId);",
+									"}",
+									"if (n) pm.test('nicht TERMINATED', () => pm.expect(n.state).to.not.eql('TERMINATED'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "12 Refurbisher - Transfer starten",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{REFURBISHER_HOST}}/api/management/v3/transferprocesses",
+							"host": [
+								"{{REFURBISHER_HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"transferprocesses"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"assetId\": \"beispiel-dpp-voll\",\n    \"counterPartyAddress\": \"http://provider-qna-controlplane:8082/api/dsp\",\n    \"connectorId\": \"did:web:provider-identityhub%3A7083:provider\",\n    \"contractId\": \"{{REFURB_CONTRACT_AGREEMENT_ID}}\",\n    \"dataDestination\": {\n        \"type\": \"HttpProxy\"\n    },\n    \"protocol\": \"dataspace-protocol-http\",\n    \"transferType\": \"HttpData-PULL\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if(!pm.environment.get(\"REFURB_CONTRACT_AGREEMENT_ID\")) throw new Error(\"Zuerst Schritt 11 bis FINALIZED\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code >= 200 && pm.response.code < 300) {",
+									"  pm.environment.set(\"REFURB_TRANSFER_PROCESS_ID\", pm.response.json()[\"@id\"]);",
+									"}",
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "13 Refurbisher - EDRs (wiederholen bis Eintrag da)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{REFURBISHER_HOST}}/api/management/v3/edrs/request",
+							"host": [
+								"{{REFURBISHER_HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"edrs",
+								"request"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"QuerySpec\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"const tid = pm.environment.get(\"REFURB_TRANSFER_PROCESS_ID\");",
+									"const lst = pm.response.json() || [];",
+									"const hit = lst.find(e => (e.transferProcessId || e['https://w3id.org/edc/v0.0.1/ns/transferProcessId']) === tid);",
+									"pm.test('EDR zum Transfer da', () => pm.expect(hit).to.be.ok);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "14 Refurbisher - EDR DataAddress",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{REFURBISHER_HOST}}/api/management/v3/edrs/{{REFURB_TRANSFER_PROCESS_ID}}/dataaddress",
+							"host": [
+								"{{REFURBISHER_HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"edrs",
+								"{{REFURB_TRANSFER_PROCESS_ID}}",
+								"dataaddress"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if(!pm.environment.get(\"REFURB_TRANSFER_PROCESS_ID\")) throw new Error(\"Zuerst Schritt 13\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"const b = pm.response.json();",
+									"const auth = b.authorization || b['https://w3id.org/edc/v0.0.1/ns/authorization'];",
+									"const ep = b.endpoint || b['https://w3id.org/edc/v0.0.1/ns/endpoint'];",
+									"if (auth) pm.environment.set(\"REFURB_AUTHORIZATION\", auth);",
+									"if (ep) pm.environment.set(\"REFURB_ENDPOINT\", ep);",
+									"pm.test('Token da', () => pm.expect(pm.environment.get('REFURB_AUTHORIZATION')).to.be.ok);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "15 Refurbisher - PUT DPP durch Dataplane",
+					"protocolProfileBehavior": {
+						"protocolVersion": "http1"
+					},
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{REFURB_AUTHORIZATION}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"passportType\": \"BeispielBatteryDPP\",\n    \"version\": \"beispiel-0.2-refurbished\",\n    \"hinweis\": \"Nur Beispiel-Daten zum Testen. Kein echtes Produkt. DPP nach Refurbishment aktualisiert.\",\n    \"batteryId\": \"BEISPIEL-BATTERIE-001\",\n    \"productName\": \"Beispiel-Batterie DemoPack (refurbished)\",\n    \"manufacturer\": {\n        \"name\": \"Beispiel Hersteller GmbH\",\n        \"country\": \"BEISPIEL-LAND\",\n        \"plantId\": \"BEISPIEL-WERK-1\"\n    },\n    \"refurbisher\": {\n        \"name\": \"Beispiel Refurbisher GmbH\",\n        \"country\": \"BEISPIEL-LAND\",\n        \"refurbishmentDate\": \"2026-06-15\"\n    },\n    \"chemistry\": \"BEISPIEL-CHEMIE\",\n    \"nominalCapacityKWh\": 0.85,\n    \"nominalVoltageV\": 1,\n    \"massKg\": 1,\n    \"status\": \"refurbished\",\n    \"manufacturingDate\": \"2000-01-01\",\n    \"carbonFootprint\": {\n        \"totalKgCO2e\": 5,\n        \"perKWh\": 6,\n        \"methodology\": \"beispiel-methode\"\n    },\n    \"materials\": [\n        {\n            \"material\": \"beispiel-material-a\",\n            \"sharePercent\": 50\n        },\n        {\n            \"material\": \"beispiel-material-b\",\n            \"sharePercent\": 50\n        }\n    ],\n    \"supplyChain\": {\n        \"cathodeSupplier\": \"Beispiel Zulieferer A\",\n        \"anodeSupplier\": \"Beispiel Zulieferer B\",\n        \"cellAssembly\": \"Beispiel Hersteller GmbH\"\n    },\n    \"recycling\": {\n        \"recycledContentPercent\": 15,\n        \"endOfLifeInstruction\": \"Beispiel: zurueck an BEISPIEL-SAMMELSTELLE\"\n    },\n    \"performance\": {\n        \"sohPercent\": 87,\n        \"cycleCount\": 342,\n        \"lastUpdate\": \"2026-06-15T10:00:00Z\"\n    }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://127.0.0.1/provider-qna/public/api/public",
+							"protocol": "http",
+							"host": [
+								"127.0.0.1"
+							],
+							"path": [
+								"provider-qna",
+								"public",
+								"api",
+								"public"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"let tok = pm.environment.get(\"REFURB_AUTHORIZATION\");",
+									"if (!tok) throw new Error(\"Zuerst Schritt 14\");",
+									"tok = String(tok).replace(/^Bearer\\s+/i, \"\").trim();",
+									"if (!tok || tok.indexOf(\"{{\") >= 0) throw new Error(\"Token nicht gesetzt — Environment MVD K8S?\");",
+									"pm.request.headers.remove(\"Authorization\");",
+									"pm.request.headers.remove(\"X-Api-Key\");",
+									"pm.request.headers.remove(\"Content-Type\");",
+									"pm.request.headers.upsert({ key: \"Authorization\", value: tok });",
+									"pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
+									"pm.request.url.update(\"http://127.0.0.1/provider-qna/public/api/public\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "16 Manufacturer - Transfer starten",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{MANUFACTURER_HOST}}/api/management/v3/transferprocesses",
+							"host": [
+								"{{MANUFACTURER_HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"transferprocesses"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"assetId\": \"beispiel-dpp-voll\",\n    \"counterPartyAddress\": \"http://provider-qna-controlplane:8082/api/dsp\",\n    \"connectorId\": \"did:web:provider-identityhub%3A7083:provider\",\n    \"contractId\": \"{{CONTRACT_AGREEMENT_ID}}\",\n    \"dataDestination\": {\n        \"type\": \"HttpProxy\"\n    },\n    \"protocol\": \"dataspace-protocol-http\",\n    \"transferType\": \"HttpData-PULL\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if(!pm.environment.get(\"CONTRACT_AGREEMENT_ID\")) throw new Error(\"Zuerst Schritt 8 bis FINALIZED\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code >= 200 && pm.response.code < 300) {",
+									"  pm.environment.set(\"MFG_TRANSFER_PROCESS_ID\", pm.response.json()[\"@id\"]);",
+									"}",
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "17 Manufacturer - EDRs (wiederholen bis Eintrag da)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{MANUFACTURER_HOST}}/api/management/v3/edrs/request",
+							"host": [
+								"{{MANUFACTURER_HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"edrs",
+								"request"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"@context\": [\n        \"https://w3id.org/edc/connector/management/v0.0.1\"\n    ],\n    \"@type\": \"QuerySpec\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"const tid = pm.environment.get(\"MFG_TRANSFER_PROCESS_ID\");",
+									"const lst = pm.response.json() || [];",
+									"const hit = lst.find(e => (e.transferProcessId || e['https://w3id.org/edc/v0.0.1/ns/transferProcessId']) === tid);",
+									"pm.test('EDR zum Transfer da', () => pm.expect(hit).to.be.ok);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "18 Manufacturer - EDR DataAddress",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{MANUFACTURER_HOST}}/api/management/v3/edrs/{{MFG_TRANSFER_PROCESS_ID}}/dataaddress",
+							"host": [
+								"{{MANUFACTURER_HOST}}"
+							],
+							"path": [
+								"api",
+								"management",
+								"v3",
+								"edrs",
+								"{{MFG_TRANSFER_PROCESS_ID}}",
+								"dataaddress"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if(!pm.environment.get(\"MFG_TRANSFER_PROCESS_ID\")) throw new Error(\"Zuerst Schritt 17\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
+									"const b = pm.response.json();",
+									"const auth = b.authorization || b['https://w3id.org/edc/v0.0.1/ns/authorization'];",
+									"if (auth) pm.environment.set(\"MFG_AUTHORIZATION\", auth);",
+									"const ep = b.endpoint || b['https://w3id.org/edc/v0.0.1/ns/endpoint'];",
+									"if (ep) pm.environment.set(\"MFG_ENDPOINT\", ep);",
+									"pm.test('Token da', () => pm.expect(pm.environment.get('MFG_AUTHORIZATION')).to.be.ok);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "19 Manufacturer - GET DPP (soll refurbished sein)",
+					"protocolProfileBehavior": {
+						"protocolVersion": "http1"
+					},
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{MFG_AUTHORIZATION}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1/provider-qna/public/api/public",
+							"protocol": "http",
+							"host": [
+								"127.0.0.1"
+							],
+							"path": [
+								"provider-qna",
+								"public",
+								"api",
+								"public"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"let tok = pm.environment.get(\"MFG_AUTHORIZATION\");",
+									"if (!tok) throw new Error(\"Zuerst Schritt 18\");",
+									"tok = String(tok).replace(/^Bearer\\s+/i, \"\").trim();",
+									"pm.request.headers.remove(\"Authorization\");",
+									"pm.request.headers.remove(\"X-Api-Key\");",
+									"pm.request.headers.upsert({ key: \"Authorization\", value: tok });",
+									"pm.request.url.update(\"http://127.0.0.1/provider-qna/public/api/public\");"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));",
 									"const body = pm.response.json();",
-									"pm.test('Version refurbished', () => pm.expect(JSON.stringify(body)).to.contain('refurbished'));",
-									"pm.test('baseUrl zeigt auf refurbished', () => pm.expect(JSON.stringify(body)).to.contain('refurbished'));"
+									"pm.test('status refurbished', () => pm.expect(body.status).to.eql('refurbished'));",
+									"pm.test('version 0.2', () => pm.expect(String(body.version)).to.include('refurbished'));"
 								]
 							}
 						}
@@ -6605,7 +7139,7 @@
 				"type": "text/javascript",
 				"exec": [
 					"if(pm.request.method == \"POST\" || pm.request.method == \"PUT\"){",
-					"    pm.request.headers.add(\"Content-Type: application/json\");",
+					"    pm.request.headers.upsert({ key: \"Content-Type\", value: \"application/json\" });",
 					"}"
 				]
 			}
@@ -6729,8 +7263,18 @@
 			"type": "string"
 		},
 		{
+			"key": "PROVIDER_HOST",
+			"value": "http://127.0.0.1/provider-qna/cp",
+			"type": "string"
+		},
+		{
 			"key": "PROVIDER_DSP_URL",
 			"value": "http://provider-qna-controlplane:8082",
+			"type": "string"
+		},
+		{
+			"key": "REFURBISHER_HOST",
+			"value": "http://127.0.0.1/refurbisher/cp",
 			"type": "string"
 		}
 	]
